@@ -59,6 +59,13 @@ _put(OVERRIDES, PLAYERS, P_ENEMY, """
 _put(OVERRIDES, XHAIR, "Прицел", """
     cg_drawCrosshair cg_crosshairSize ch_crosshairColor ch_crosshairOpaque ch_crosshair45
     ch_crosshairAutoScale cg_crosshairHealth cg_crosshairPulse""")
+_put(OVERRIDES, XHAIR, "Custom crosshair", "ch_customCrosshair ch_customCrosshairShape ch_customCrosshairThickness ch_customCrosshairGap ch_customCrosshairLength ch_customCrosshairLineAlpha "
+    "ch_customCrosshairDot "
+    "ch_customCrosshairDotSize ch_customCrosshairDotAlpha ch_customCrosshairOutline "
+    "ch_customCrosshairOutlineThickness ch_customCrosshairOutlineAlpha ch_customCrosshairOutlineRGB "
+    "ch_customCrosshairDotOutline ch_customCrosshairDotOutlineThickness ch_customCrosshairDotOutlineAlpha "
+    "ch_customCrosshairDotOutlineRGB "
+    "ch_customCrosshairUseRGB ch_customCrosshairLineColor ch_customCrosshairDotColor")
 _put(OVERRIDES, XHAIR, "Реакция на попадание", """
     ch_crosshairAction ch_crosshairActionScale ch_crosshairActionTime ch_crosshairActionColor
     ch_crosshairActionColorLow ch_crosshairActionColorMid ch_crosshairActionColorHigh""")
@@ -240,5 +247,5 @@ SUB_ORDER = {
     HUD: ["SuperHUD", "Элементы экрана", "Здоровье и броня", "Сообщения", "Чат", "Окно чата", "Team overlay",
           "Табло", "Статистика", "Урон и цифры", "Шрифты и текст"],
     UI: ["Тема"],
-    XHAIR: ["Прицел", "Реакция на попадание", "Декор", "Реакция декора на попадание", "По оружию", "Позиция"],
+    XHAIR: ["Прицел", "Custom crosshair", "Реакция на попадание", "Декор", "Реакция декора на попадание", "По оружию", "Позиция"],
 }

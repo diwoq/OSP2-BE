@@ -1,2 +1,3 @@
 21.12.2026 be v1.11d11
 * Improved direct-hit arrows in obituaries
++ Custom crosshair (ch_customCrosshair 1): drawn from pixels instead of the crosshair sprite and the old decoration, for every weapon; the ch_customCrosshair* cvars set its shape (lines, circle, square; ch_crosshair45 moves the gaps of the circle and makes a diamond), thickness, gap, length, the dot, the outline, their colors and opacity

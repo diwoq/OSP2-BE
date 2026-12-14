@@ -28,7 +28,7 @@ void CG_SHUDElementTargetNameRoutine(void* context)
 	clientInfo_t* ci;
 	qboolean hide = qfalse;
 
-	if (cg_drawCrosshair.integer == 0) return;
+	if (!CG_CrosshairEnabled()) return;
 	if (cg_drawCrosshairNames.integer == 0) return;
 	if (cg.renderingThirdPerson != 0 && !CG_KILLCAM_EYES_ACTIVE()) return;
 	if (global_viewlistFirstOption > 1) return;
