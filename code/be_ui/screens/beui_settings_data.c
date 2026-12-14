@@ -217,6 +217,8 @@ static const uikFlag_t b_ch_crosshairaction[] =
 	{ 8, "Color by damage", 0 },
 };
 static const uikFlagSet_t f_ch_crosshairaction = { b_ch_crosshairaction, ARRAY_LEN(b_ch_crosshairaction), 0, 0, 0, 4, 0, 0 };
+static const char* const v_ch_customcrosshairshape[] = { "0", "1", "2" };
+static const char* const n_ch_customcrosshairshape[] = { "Lines", "Circle", "Square" };
 static const uikFlag_t b_ch_crosshairdecoraction[] =
 {
 	{ 1, "Pulse", 0 },
@@ -911,6 +913,23 @@ const beuiSetting_t beui_settings[] =
 	BES_CHK("Rotate 45 degrees", "ch_crosshair45", BES_F_ADV),
 	BES_CHK("Color by health", "cg_crosshairHealth", BES_F_ADV),
 	BES_CHK("Pulse on pickup", "cg_crosshairPulse", BES_F_ADV),
+	BES_GRP("Custom crosshair"),
+	BES_CHK("Custom crosshair", "ch_customCrosshair", 0),
+	BES_CMB("Shape", "ch_customCrosshairShape", v_ch_customcrosshairshape, n_ch_customcrosshairshape, BES_F_CUSTOM),
+	BES_SLD("Thickness", "ch_customCrosshairThickness", 1.0f, 32.0f, 1.0f, UIK_CVF_INT | BES_F_CUSTOM),
+	BES_SLD_EX("Gap", "ch_customCrosshairGap", 0.0f, 1.0f, 0.01f, BES_F_CUSTOM, beui_traits_mathPercentage),
+	BES_CHK("Outline", "ch_customCrosshairOutline", BES_F_CUSTOM),
+	BES_SLD("Outline thickness", "ch_customCrosshairOutlineThickness", 1.0f, 5.0f, 1.0f, UIK_CVF_INT | BES_F_CUSTOM),
+	BES_SLD_EX("Outline opacity", "ch_customCrosshairOutlineAlpha", 0.0f, 1.0f, 0.05f, BES_F_CUSTOM, beui_traits_mathPercentage),
+	BES_CLR("Outline color", "ch_customCrosshairOutlineRGB", BES_F_CUSTOM),
+	BES_CHK("Center dot", "ch_customCrosshairDot", BES_F_CUSTOM),
+	BES_SLD("Dot size", "ch_customCrosshairDotSize", 0.0f, 64.0f, 1.0f, UIK_CVF_INT | BES_F_CUSTOM),
+	BES_SLD_EX("Dot opacity", "ch_customCrosshairDotAlpha", 0.0f, 1.0f, 0.05f, BES_F_CUSTOM, beui_traits_mathPercentage),
+	BES_CLR("Dot color", "ch_customCrosshairDotColor", BES_F_CUSTOM),
+	BES_CHK("Dot outline", "ch_customCrosshairDotOutline", BES_F_CUSTOM),
+	BES_SLD("Dot outline thickness", "ch_customCrosshairDotOutlineThickness", 1.0f, 5.0f, 1.0f, UIK_CVF_INT | BES_F_CUSTOM),
+	BES_SLD_EX("Dot outline opacity", "ch_customCrosshairDotOutlineAlpha", 0.0f, 1.0f, 0.05f, BES_F_CUSTOM, beui_traits_mathPercentage),
+	BES_CLR("Dot outline color", "ch_customCrosshairDotOutlineRGB", BES_F_CUSTOM),
 	BES_GRP("Hit reaction"),
 	BES_FLG("Effects", "ch_crosshairAction", &f_ch_crosshairaction, 0),
 	BES_HCL("Hit colors", "ch_crosshairActionColor", 0),

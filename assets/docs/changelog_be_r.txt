@@ -5,6 +5,7 @@
   + VoteMessageWorld now supports custom text and images
   + visflags: newMenu, !newMenu
 * Fixed excessive damage shown for the final hit in first-person Killcam
++ Custom crosshair (ch_customCrosshair 1): drawn from pixels instead of the crosshair sprite and the old decoration, for every weapon; its size is cg_crosshairSize, its lines have the color of ch_crosshairColor and the opacity of ch_crosshairOpaque; the ch_customCrosshair* cvars set its shape (lines, circle, square; ch_crosshair45 moves the gaps of the circle and makes a diamond), thickness, gap (a share of the size, in percent), the dot with a color of its own, and the outline; in the menu the rows of the custom crosshair are dim while it is off
 
 23.12.2026 be v1.11d12
 * LG Impact visual improvements

@@ -126,6 +126,18 @@ qboolean UIK_LastClickDouble(void);
 void     UIK_SetInputBlocked(qboolean blocked);
 
 /*
+Widgets drawn between UIK_PushDisabled and UIK_PopDisabled are switched
+off, as rows of a setting that another one has turned off: they take no
+input from the mouse or the keyboard, the keyboard navigation steps over
+them, and what they draw keeps this part of its opacity.
+*/
+#define UIK_DISABLED_ALPHA  0.4f
+void     UIK_PushDisabled(void);
+void     UIK_PopDisabled(void);
+qboolean UIK_IsDisabled(void);
+float    UIK_DisabledAlpha(void);          /* 1, or UIK_DISABLED_ALPHA while switched off */
+
+/*
 Keyboard navigation, as in a Windows dialog: the items registered this
 frame (in draw order) are split into zones; Tab / Shift+Tab move between
 zones, Up/Down (Ctrl: by 5, PgUp/PgDn: by 10) inside the zone, Enter /

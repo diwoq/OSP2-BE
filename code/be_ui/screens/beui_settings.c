@@ -9,6 +9,8 @@ matching settings under their "Category / Group" headers.
 Basic / Advanced (be_settingsAdvanced): rows with BES_F_ADV are drawn in the
 Advanced mode only, groups and categories without rows are left out. The search
 looks through all rows in both modes; a row of the other mode is marked "adv".
+Rows with BES_F_CUSTOM (the settings of the custom crosshair) are drawn dim
+and take no input while ch_customCrosshair is 0.
 The crosshair preview can be pinned: scrolled past, it stays at the top of
 the page. It unpins itself when the page leaves the Crosshair category,
 on a search and when the screen is opened again.
@@ -70,6 +72,7 @@ typedef struct
 	int        flashHeadStart;             /* 0: the page has not got there yet */
 	qboolean   advanced;                  /* be_settingsAdvanced */
 	qboolean   ttf;                        /* rows of TTF fonts are shown */
+	qboolean   customOn;                   /* ch_customCrosshair, read once a frame: its rows are dim while it is off */
 	signed char shown[BES_MAX_SETTINGS];   /* categories/groups: BES_SHOWN_* */
 	float      frac;                       /* how far the Advanced rows are unfolded, 0..1 */
 	float      fracFrom;                   /* the unfolding: from here to 0 / 1 */
@@ -1229,9 +1232,23 @@ static void BES_DrawChangedDot(const beuiSetting_t* s, const uikRect_t* r, int i
 	}
 }
 
+/* a row of the custom crosshair while the crosshair is switched off: drawn dim, it takes no input */
+static qboolean BES_Dimmed(const beuiSetting_t* s)
+{
+	return ((s->flags & BES_F_CUSTOM) && !bes.customOn) ? qtrue : qfalse;
+}
+
 static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 {
+	qboolean dim;
+
 	UIK_PushIdInt(index);
+
+	dim = BES_Dimmed(s);
+	if (dim)
+	{
+		UIK_PushDisabled();
+	}
 
 	switch (s->type)
 	{
@@ -1337,6 +1354,11 @@ static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 			break;
 	}
 
+	if (dim)
+	{
+		UIK_PopDisabled();
+	}
+
 	UIK_PopId();
 
 	/* hover a second: the long description, in Advanced with the cvar name */
@@ -1355,8 +1377,11 @@ static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 		UIK_TooltipAreaNamed(r, bes.advanced ? s->cvar : NULL, BEUI_CvarDescription(s->cvar));
 	}
 
-	/* after the row: its tooltip gives way to the dot's */
-	BES_DrawChangedDot(s, r, index);
+	/* after the row: its tooltip gives way to the dot's; a dimmed row has no dot to reset */
+	if (!dim)
+	{
+		BES_DrawChangedDot(s, r, index);
+	}
 }
 
 static void BES_DrawCategoryHeader(const char* label, const uikRect_t* r)
@@ -2255,6 +2280,8 @@ static void BES_Draw(void)
 	{
 		BES_SetMode(bes.advanced ? qfalse : qtrue, bes.search[0] ? qfalse : qtrue);
 	}
+	/* the checkbox of the custom crosshair may change in this frame: its rows follow in the next one */
+	bes.customOn = (trap_Cvar_VariableValue("ch_customCrosshair") != 0.0f);
 	BES_Unfold();
 	BES_SampleFrame();
 

@@ -50,6 +50,7 @@ typedef struct
 	uikId_t  focus;
 	qboolean blocked;
 	qboolean wheelBlocked;   /* blocked input also takes the wheel */
+	int      disabled;       /* inside UIK_PushDisabled / UIK_PopDisabled: widgets take no input and are drawn dim */
 
 	uikId_t  idStack[UIK_ID_STACK];
 	int      idDepth;
@@ -337,10 +338,37 @@ void UIK_SetWheelBlocked(qboolean blocked)
 	uik.wheelBlocked = blocked;
 }
 
+/* --------------------------------------------------------------------- */
+/* switched off widgets                                                  */
+/* --------------------------------------------------------------------- */
+
+void UIK_PushDisabled(void)
+{
+	uik.disabled++;
+}
+
+void UIK_PopDisabled(void)
+{
+	if (uik.disabled > 0)
+	{
+		uik.disabled--;
+	}
+}
+
+qboolean UIK_IsDisabled(void)
+{
+	return uik.disabled > 0 ? qtrue : qfalse;
+}
+
+float UIK_DisabledAlpha(void)
+{
+	return uik.disabled > 0 ? UIK_DISABLED_ALPHA : 1.0f;
+}
+
 qboolean UIK_Hover(uikId_t id, const uikRect_t* r)
 {
 	uik.lastWidget = id;
-	if (uik.blocked)
+	if (uik.blocked || uik.disabled)
 	{
 		return qfalse;
 	}
@@ -363,7 +391,7 @@ qboolean UIK_Hover(uikId_t id, const uikRect_t* r)
 /* mouse over rect and inside the current clip, as UIK_Hover, but no widget becomes hot */
 qboolean UIK_MouseIn(const uikRect_t* r)
 {
-	if (uik.blocked || uik.active)
+	if (uik.blocked || uik.disabled || uik.active)
 	{
 		return qfalse;
 	}
@@ -1544,6 +1572,11 @@ void UIK_NavModalBegin(void)
 
 static qboolean uik_NavRegister(uikId_t id, const uikRect_t* r, int flags)
 {
+	/* a switched off widget is no stop: the focus that was on it is gone, the arrows step over it */
+	if (uik.disabled)
+	{
+		return qfalse;
+	}
 	if (uik_navGrabNext && !(flags & UIK_NAVF_OWN))
 	{
 		uik_navId = id;
@@ -1603,7 +1636,7 @@ qboolean UIK_NavActive(void)
 
 qboolean UIK_NavFocused(uikId_t id)
 {
-	return (uik_navId && id == uik_navId) ? qtrue : qfalse;
+	return (uik_navId && id == uik_navId && !uik.disabled) ? qtrue : qfalse;
 }
 
 /* a widget that reads the arrows itself (table): only while it is focused or nothing is */
@@ -1618,12 +1651,12 @@ qboolean UIK_NavOwnsKeys(uikId_t id)
 
 qboolean UIK_NavActivate(uikId_t id)
 {
-	return (uik_navEnter && id == uik_navId) ? qtrue : qfalse;
+	return (uik_navEnter && id == uik_navId && !uik.disabled) ? qtrue : qfalse;
 }
 
 int UIK_NavDelta(uikId_t id)
 {
-	if (!uik_navId || id != uik_navId)
+	if (!uik_navId || id != uik_navId || uik.disabled)
 	{
 		return 0;
 	}
