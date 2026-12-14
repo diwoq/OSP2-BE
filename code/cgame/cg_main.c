@@ -355,6 +355,22 @@ vmCvar_t           cg_crosshairAspectRatioFix;
 vmCvar_t           cg_crosshairHealth;
 vmCvar_t           cg_crosshairX;
 vmCvar_t           cg_crosshairY;
+vmCvar_t           ch_customCrosshairThickness;
+vmCvar_t           ch_customCrosshairGap;
+vmCvar_t           ch_customCrosshairDot;
+vmCvar_t           ch_customCrosshairDotSize;
+vmCvar_t           ch_customCrosshairDotAlpha;
+vmCvar_t           ch_customCrosshairOutline;
+vmCvar_t           ch_customCrosshairOutlineThickness;
+vmCvar_t           ch_customCrosshairOutlineAlpha;
+vmCvar_t           ch_customCrosshairOutlineRGB;
+vmCvar_t           ch_customCrosshairDotOutline;
+vmCvar_t           ch_customCrosshairDotOutlineThickness;
+vmCvar_t           ch_customCrosshairDotOutlineAlpha;
+vmCvar_t           ch_customCrosshairDotOutlineRGB;
+vmCvar_t           ch_customCrosshairDotColor;
+vmCvar_t           ch_customCrosshairShape;
+vmCvar_t           ch_customCrosshair;
 vmCvar_t           ch_CrosshairColor;
 vmCvar_t           cg_crosshairPulse;
 vmCvar_t           cf_CrosshairNames;
@@ -725,6 +741,22 @@ cvarTable_t cvarTable[] =
 	{ &cg_crosshairHealth, "cg_crosshairHealth", "0", CVAR_ARCHIVE },
 	{ &cg_crosshairX, "cg_crosshairX", "0", CVAR_ARCHIVE },
 	{ &cg_crosshairY, "cg_crosshairY", "0", CVAR_ARCHIVE },
+	{ &ch_customCrosshairThickness, "ch_customCrosshairThickness", "2", CVAR_ARCHIVE },
+	{ &ch_customCrosshairGap, "ch_customCrosshairGap", "4", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDot, "ch_customCrosshairDot", "0", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotSize, "ch_customCrosshairDotSize", "0", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotAlpha, "ch_customCrosshairDotAlpha", "1.0", CVAR_ARCHIVE },
+	{ &ch_customCrosshairOutline, "ch_customCrosshairOutline", "1", CVAR_ARCHIVE },
+	{ &ch_customCrosshairOutlineThickness, "ch_customCrosshairOutlineThickness", "1", CVAR_ARCHIVE },
+	{ &ch_customCrosshairOutlineAlpha, "ch_customCrosshairOutlineAlpha", "1.0", CVAR_ARCHIVE },
+	{ &ch_customCrosshairOutlineRGB, "ch_customCrosshairOutlineRGB", "000000", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotOutline, "ch_customCrosshairDotOutline", "1", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotOutlineThickness, "ch_customCrosshairDotOutlineThickness", "1", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotOutlineAlpha, "ch_customCrosshairDotOutlineAlpha", "1.0", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotOutlineRGB, "ch_customCrosshairDotOutlineRGB", "000000", CVAR_ARCHIVE },
+	{ &ch_customCrosshairDotColor, "ch_customCrosshairDotColor", "", CVAR_ARCHIVE },
+	{ &ch_customCrosshairShape, "ch_customCrosshairShape", "0", CVAR_ARCHIVE },
+	{ &ch_customCrosshair, "ch_customCrosshair", "0", CVAR_ARCHIVE },
 	{ &cg_brassTime, "cg_brassTime", "2500", CVAR_ARCHIVE },
 	{ &cg_simpleItems, "cg_simpleItems", "0", CVAR_ARCHIVE },
 	{ &cg_addMarks, "cg_marks", "1", CVAR_ARCHIVE },

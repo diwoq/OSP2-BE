@@ -12,6 +12,14 @@ reactions of ch_crosshairAction / ch_crosshairDecorAction:
   8 color by damage: >75 *ActionColor, >50 High, >25 Mid, else Low
 cg_crosshairPulse: pulse on item pickup (200 ms, x2) instead of the hit pulse.
 
+With ch_customCrosshair the custom crosshair replaces the crosshair and its
+decoration for every weapon; it is drawn from rectangles (be_crosshair_px.h)
+the way cgame draws it in cg_crosshair_px.c: shape (lines, circle, square by
+ch_customCrosshairShape, the last two turned by 45 degrees with
+ch_crosshair45), thickness and gap of its lines, its size (cg_crosshairSize),
+the center dot and the outline; the pulse scales the gap, the size and the
+dot. The lines have the color and the transparency of the crosshair.
+
 cg_crosshairHealth: the crosshair takes the health color and ignores its own
 colors and hit colors, like CG_CrosshairGetColor; the HP stepper picks the
 simulated health (cg_healthColorLevels, cg_healthLow/Mid and their colors).
@@ -27,6 +35,7 @@ Not simulated: distance auto scale (needs a target).
 */
 
 #include "../beui_local.h"
+#include "../shared/be_crosshair_px.h"
 
 #define BXH_DECOR_PULSE   1
 #define BXH_DECOR_SHOW    2
@@ -198,8 +207,14 @@ static void BXH_HealthColor(int health, vec4_t out)
 
 static qhandle_t BXH_CrosshairShader(void)
 {
-	int crosshair = BXH_Int(bxh_weapons[bxh_weapon].cvar);
+	int crosshair;
 	qboolean r45 = BXH_Int("ch_crosshair45") ? qtrue : qfalse;
+
+	if (BXH_Int("ch_customCrosshair"))
+	{
+		return 0;       /* the custom crosshair replaces the selected one, whatever it is */
+	}
+	crosshair = BXH_Int(bxh_weapons[bxh_weapon].cvar);
 
 	if (crosshair == -1)
 	{
@@ -225,9 +240,9 @@ static qhandle_t BXH_DecorShader(void)
 {
 	int decor = BXH_Int("ch_crosshairDecor");
 
-	if (decor <= 0)
+	if (decor <= 0 || BXH_Int("ch_customCrosshair"))
 	{
-		return 0;
+		return 0;       /* the custom crosshair replaces the old decoration too */
 	}
 	return trap_R_RegisterShaderNoMip(va("gfx/2d/decor_%i%s", decor, BXH_Int("ch_crosshairDecor45") ? "_r45" : ""));
 }
@@ -284,6 +299,133 @@ static void BXH_DrawPart(qhandle_t shader, float cx, float cy, float size, const
 	w = size * bxh_scaleW;
 	h = size * bxh_scaleY;
 	UIK_Image(shader, cx - w * 0.5f, cy - h * 0.5f, w, h, color);
+}
+
+/* ch_customCrosshair is on: the custom crosshair, for every gun */
+static qboolean BXH_IsPixel(void)
+{
+	return BXH_Int("ch_customCrosshair") != 0;
+}
+
+/* The custom crosshair drawn from rectangles instead of the sprite. size is
+   the crosshair size after the pulse (cg_crosshairSize): it is the size of the
+   crosshair, the pulse reaches the gap and the dot, the thickness stays. One
+   unit is a pixel of a 1920 pixels wide screen. */
+static void BXH_DrawPixel(float cx, float cy, float size, const vec4_t color)
+{
+	static beXhairGeom_t geom;
+	beXhairStyle_t style;
+	const float* lineColor;
+	const float* dotColor;
+	vec4_t ownDotColor, outlineColor, dotOutlineColor, c;
+	float base = BXH_Value("cg_crosshairSize");
+	float pulse = 1.0f;
+	float px, py;
+	float period, hitTime, fade, passAlpha;
+	int pass, i;
+
+	/* as cgame: ch_crosshairAction 2 shows the crosshair after a hit and fades
+	   it out over the action time; the lines, the dot and the outlines fade together */
+	fade = 1.0f;
+	period = BXH_Value("ch_crosshairActionTime");
+	hitTime = (float)(uis.realtime - bxh_hitTime);
+	if (BXH_Int("ch_crosshairAction") & BXH_DECOR_SHOW)
+	{
+		fade = (period > 0.0f && hitTime > 0.0f && hitTime < period) ? 1.0f - hitTime / period : 0.0f;
+	}
+	if (fade <= 0.0f)
+	{
+		return;
+	}
+
+	if (base > 0.0f)
+	{
+		pulse = size / base;
+	}
+	style.thickness = BXH_Value("ch_customCrosshairThickness");
+	style.gap = BXH_Value("ch_customCrosshairGap") * pulse;
+	style.length = size;
+	style.dot = BXH_Int("ch_customCrosshairDot");
+	style.dotSize = BXH_Value("ch_customCrosshairDotSize") * pulse;
+	style.shape = BE_XhairShape(BXH_Int("ch_customCrosshairShape"), BXH_Int("ch_crosshair45"));
+	style.turn = BXH_Int("ch_crosshair45");
+	style.outline = BXH_Int("ch_customCrosshairOutline") ? BXH_Value("ch_customCrosshairOutlineThickness") : 0.0f;
+	style.dotOutline = BXH_Int("ch_customCrosshairDotOutline") ? BXH_Value("ch_customCrosshairDotOutlineThickness") : 0.0f;
+
+	/* as cgame: the lines have the color and the transparency of the crosshair; the
+	   dot has the same, or a color of its own when ch_customCrosshairDotColor is
+	   set; the color of a hit stays */
+	lineColor = color;
+	dotColor = color;
+	{
+		int time = uis.realtime - bxh_hitTime;
+		int action = BXH_Int("ch_crosshairAction");
+
+		if (!(action & (BXH_DECOR_COLOR | BXH_DECOR_DAMAGE)) || time <= 0 || time >= (int)BXH_Value("ch_crosshairActionTime"))
+		{
+			if (BEUI_PreviewColorCvar("ch_customCrosshairDotColor", ownDotColor))
+			{
+				dotColor = ownDotColor;
+			}
+		}
+	}
+	if (!BEUI_PreviewColorCvar("ch_customCrosshairOutlineRGB", outlineColor))
+	{
+		Vector4Set(outlineColor, 0.0f, 0.0f, 0.0f, 1.0f);
+	}
+	if (!BEUI_PreviewColorCvar("ch_customCrosshairDotOutlineRGB", dotOutlineColor))
+	{
+		Vector4Set(dotOutlineColor, 0.0f, 0.0f, 0.0f, 1.0f);
+	}
+
+	/* cx, cy are menu units; the crosshair is built and drawn in pixels, clipped like every menu quad */
+	px = cx * uis.scale + uis.biasX;
+	py = cy * uis.scale + uis.biasY;
+	BE_XhairBuild(&style, uis.glconfig.vidWidth / BE_XHAIR_REFERENCE, px, py, &geom);
+
+	for (pass = 0; pass < BE_XHAIR_PASSES; pass++)
+	{
+		if (!geom.count[pass])
+		{
+			continue;
+		}
+		switch (pass)
+		{
+			case BE_XHAIR_OUTLINE:
+				Vector4Copy(outlineColor, c);
+				passAlpha = fade * BXH_Value("ch_customCrosshairOutlineAlpha");
+				break;
+			case BE_XHAIR_DOT_OUTLINE:
+				Vector4Copy(dotOutlineColor, c);
+				passAlpha = fade * BXH_Value("ch_customCrosshairDotOutlineAlpha");
+				break;
+			case BE_XHAIR_DOT:
+				Vector4Copy(dotColor, c);
+				passAlpha = fade * BXH_Value("ch_customCrosshairDotAlpha");
+				break;
+			default:
+				Vector4Copy(lineColor, c);
+				passAlpha = lineColor[3];
+				break;
+		}
+		if (passAlpha <= 0.0f)
+		{
+			continue;
+		}
+		if (passAlpha > 1.0f)
+		{
+			passAlpha = 1.0f;
+		}
+		c[3] = passAlpha;
+		trap_R_SetColor(c);
+		for (i = 0; i < geom.count[pass]; i++)
+		{
+			const float* r = geom.rect[pass][i];
+
+			UI_OSPDrawPic(r[0], r[1], r[2], r[3], 0.0f, 0.0f, 0.0f, 0.0f, uis.whiteShader);
+		}
+	}
+	trap_R_SetColor(NULL);
 }
 
 static void BXH_DrawScene(const uikRect_t* box)
@@ -364,6 +506,12 @@ static void BXH_DrawScene(const uikRect_t* box)
 	else if (action & BXH_DECOR_PULSE)
 	{
 		size *= BXH_Pulse(BXH_Value("ch_crosshairActionTime"), BXH_Value("ch_crosshairActionScale"), bxh_hitTime);
+	}
+	if (BXH_IsPixel())
+	{
+		BXH_DrawPixel(cx, cy, size, color);
+		UIK_PopClip();
+		return;
 	}
 	BXH_DrawPart(BXH_CrosshairShader(), cx, cy, size, color);
 
