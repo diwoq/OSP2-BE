@@ -12,7 +12,7 @@ OSP2-BE CREDITS
 
 #include "ui_local.h"
 
-#define CGX_CREDITS_END 2179 /* +6 lines of 1.65 * 18: WofWca, xq3osp */
+#define CGX_CREDITS_END 2268 /* +3 lines of 1.65 * 18: RTGoosevity, Sir.Nasir, Anonymous #3 */
 #define DEFAULT_YSTEP 0.406f
 
 #define PITCH1 21
@@ -905,13 +905,16 @@ static void UI_CreditMenu2_Draw(void)
 		DRAW_WSTEP1("Konstalker")
 		// 2nd block
 		DRAW_WSTEP1("-=Financial Backers=-")
+		DRAW_WSTEP1("RTGoosevity")
 		DRAW_WSTEP1("enq3")
 		DRAW_WSTEP1("John Coffey")
 		DRAW_WSTEP1("Maked")
 		DRAW_WSTEP1("Roskoshny")
 		DRAW_WSTEP1("Mus1n")
+		DRAW_WSTEP1("Sir.Nasir")
 		DRAW_WSTEP1("Anonymous player #1")
 		DRAW_WSTEP1("Anonymous player #2")
+		DRAW_WSTEP1("Anonymous player #3")
 		DRAW_WSTEP1("")
 		DRAW_WSTEP1("Based on source codes/assets:")
 		DRAW_WSTEP1("OSP")

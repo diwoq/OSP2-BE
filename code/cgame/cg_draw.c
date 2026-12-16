@@ -3409,7 +3409,7 @@ void CG_OSPDrawNewCredits(void)
 		"Special thanks to:",
 		"Snems, Kr3m, Mirage, Mus1n",
 		"Zenx, Tuborg, Meta, Konstalker",
-		"enq3, John Coffey, Maked, Roskoshny",
+		"RTGoosevity, enq3, John Coffey, Maked, Roskoshny, Sir.Nasir",
 		"",
 		"Based on source codes/assets:",
 		"OSP   ^Bhttps://www.orangesmoothie.org",
