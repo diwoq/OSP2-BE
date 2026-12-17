@@ -1246,7 +1246,5 @@ SuperHUD:
 + cg_newGibs 2 - Quake Live's Electro Gib
 + Autoscan demos in Demo browser (ui_demoScan 2)
 
-16.12.2026 be v1.11d6
+16.12.2026 be v1.11d7
 * Credits updated
-
-17.12.2026 be v1.11d7
