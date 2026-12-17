@@ -1248,3 +1248,5 @@ SuperHUD:
 
 16.12.2026 be v1.11d6
 * Credits updated
+
+17.12.2026 be v1.11d7

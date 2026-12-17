@@ -1790,12 +1790,10 @@ void CG_AddPredictedMissiles(void)
 		{
 			if (tr.entityNum >= 0 && tr.entityNum < MAX_CLIENTS)
 			{
-				/* Player hit: bleed + explosion now; hitsound waits for server PS */
-				CG_Bleed(tr.endpos, tr.entityNum);
-				/* and what drips out of the wound */
+				/* Same as EV_MISSILE_HIT: blood now, blast only for the rocket.
+				   Plasma and BFG leave no explosion. Hitsound waits for the server PS. */
+				CG_MissileHitPlayer(pm->weapon, tr.endpos, tr.plane.normal, tr.entityNum);
 				CG_GibsHitBlood(tr.endpos, tr.entityNum, pm->weapon);
-				CG_MissileHitWall(pm->weapon, cg.predictedPlayerState.clientNum,
-				                  tr.endpos, tr.plane.normal, IMPACTSOUND_FLESH);
 				pm->exploded = qtrue;
 				VectorCopy(tr.endpos, pm->explosionOrigin);
 				continue;
