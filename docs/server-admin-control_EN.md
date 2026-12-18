@@ -50,6 +50,74 @@ Players can check availability with `/allowedfeatures`.
 
 ---
 
+## Client command `beinfo` (CS 887)
+
+The client command `beinfo` tells the server which BE features this player needs. The `beinfo.cfg` file (colors and fonts) is separate.
+
+The client sends the command only when the server `gamename` is `baseq3` or `osp` and configstring **887** (`CS_OSP2BE_SUPPORTED`) is non-zero:
+
+```c
+set cs 887 "1"
+```
+
+OSP2-BE's own qagame sets the string itself (`G_BE_SetSupportedConfigstring`). The command is not sent during demo playback. It is sent again on the first snapshot, on `map_restart`, after a SuperHUD reload, and when `cg_teamIndicator`, `cg_drawFriend`, `cg_specMode`, or `cg_respawnWeapon` changes. Each message replaces all 8 integers; a missing argument is 0.
+
+```
+beinfo <spectatorHud> <respawnWeapon> <freezeLook> <callvoteMaplist> <extendedAwards> <teamProxy> <mapdata> <unused>
+```
+
+| # | Field | Meaning |
+|---|-------|---------|
+| 0 | `spectatorHud` | Spectator SuperHUD bitmask |
+| 1 | `respawnWeapon` | `cg_respawnWeapon`: `0` — server weapon, `1`…`8` — gauntlet…plasmagun. The server selects it on spawn |
+| 2 | `freezeLook` | Unused. The client always sends `0` |
+| 3 | `callvoteMaplist` | The client expects the callvote UI (`mappage`, `votelimits`). Currently always `1` |
+| 4 | `extendedAwards` | Bitmask of extra packets |
+| 5 | `teamProxy` | `1` — the client wants ally positions outside PVS |
+| 6 | `mapdata` | What is missing locally for the CS 890–909 catalog |
+| 7 | — | Reserved. The client always sends `0` |
+
+### spectatorHud (argument 0)
+
+| Bit | Purpose | When the client sets the bit |
+|-----|---------|------------------------------|
+| 1 | Pickups (`Spectator_ItemSpawns*` / `pui`) | SuperHUD has item-spawn elements |
+| 2 | Spectator list (`specsinfo`) | SuperHUD has spectator elements |
+| 4 | Full `tInfo` for a spectator | Non-zero `cg_teamIndicator`, any `cg_drawFriend` bit, or teamRed/teamBlue elements |
+
+### extendedAwards (argument 4)
+
+| Bit | Purpose |
+|-----|---------|
+| 1 | Packed medals in `PERS_BE_AWARDS`. The client does not set this bit yet |
+| 2 | CA `roundstats` / `roundstatsall`. The client always sends `2` |
+
+Send `roundstats`, `roundstatsall`, and medals only to clients that have the matching bit.
+
+### teamProxy (argument 5)
+
+`1` when the client wants lean ally entities outside PVS (team indicator / friends wallhack).
+
+- Team gametype: `cg_teamIndicator` is non-zero, drawFriend is on (`cg_drawFriend` without the spectator bit), or `cg_friendsWallhack` has bit 2 (team indicator) or bit 4 (global pos).
+- Other gametypes: spectators only. The same wallhack bits and drawFriend, plus the `PI_SPECTATOR` bit (32) of `cg_teamIndicator`, the spectator bit of `cg_drawFriend`, or `cg_specMode 2`.
+
+OSP2-BE's own qagame reads only this field (`g_teamProxy`, at most 32 clients, an engine with `SVF_CLIENTMASK`). It stores the other arguments and does not use them yet.
+
+### mapdata (argument 6)
+
+The server turns on catalog mode bits in CS 890–909 from these bits:
+
+| Bit | Purpose |
+|-----|---------|
+| 1 | `cg_shadowItems` is on — a shadow catalog is wanted |
+| 2 | PUI is wanted. Matches bit 1 of `spectatorHud` |
+| 4 | No local QSP1 — spawns are wanted |
+| 8 | No local QTX1 — teleporter exits are wanted |
+
+Bits 4 and 8 follow missing local mapdata and do not depend on `cg_drawSpawns` / `cg_drawTPexit`.
+
+---
+
 ## Features that require server support
 
 ### cg_damagePlums (floating damage numbers)
@@ -276,7 +344,7 @@ Ghost categories for shadow items are controlled by the client **`cg_shadowItems
 
 ### cg_respawnWeapon (weapon on respawn)
 
-The client chooses a weapon via `cg_respawnWeapon` (`0` — default, `1`…`8` — gauntlet…plasmagun). For correct behavior the server should honor the client setting when granting weapons on respawn; otherwise the player first gets the server default weapon, then switches to the chosen one.
+The client chooses a weapon via `cg_respawnWeapon` (`0` — default, `1`…`8` — gauntlet…plasmagun). For correct behavior the server should honor the client setting when granting weapons on respawn; otherwise the player first gets the server default weapon, then switches to the chosen one. The number arrives as argument 1 of the `beinfo` command, not through userinfo.
 
 ```c
 seta cg_respawnWeapon "7"   // railgun
