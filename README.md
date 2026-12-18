@@ -116,7 +116,7 @@ Mostly on vanilla (baseq3), OSP and freeze servers: about 63% of Quake III Arena
 No. OSP2-BE keeps the vanilla Quake 3 physics and gameplay, and everything it adds on top is optional. Settings → Game → **BE features** turns all OSP2-BE extras off at once. Or keep the ones you like and switch the rest back to classic: classic HUD, classic medals, classic flags, old blood, old smoke, 3D items, default weapon effects.
 
 **Does the server need OSP2-BE?**
-No. OSP2-BE is a client mod: it works on vanilla Quake 3 servers (baseq3 and baseq3a), OSP servers, A51 servers and freeze servers (Unfreeze, Q3Retro) without anything installed on the server. Server admins can also host with the OSP server code included in the package.
+No. OSP2-BE is a client mod: it works on vanilla Quake 3 servers (baseq3 and baseq3a), OSP servers, A51 servers and freeze servers (Unfreeze, Q3Retro) without anything installed on the server. Server admins can also host with the OSP server code included in the package. How to control BE features from your own server: [For server admins](#for-server-admins).
 
 **How is OSP2-BE different from OSP and OSP2?**
 See the table below.
@@ -132,6 +132,10 @@ See the table below.
 What OSP2-BE adds on top of OSP2: the settings menu with search and descriptions, the demo browser and player, the new server browser, the crosshair editor with preview, the kill cam and the chat window.
 
 OSP2-BE stands on the work of OSP, OSP2 and many other projects: see [Credits](#credits).
+
+## For server admins
+
+OSP2-BE does not have to be installed on the server. How to control BE features from your own server mod: [Server control](docs/server-admin-control_EN.md).
 
 ## For developers
 
