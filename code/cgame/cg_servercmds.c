@@ -1220,6 +1220,7 @@ static void CG_MapRestart(void)
 		CG_OSPUpdateUserInfo(qtrue);
 	}
 
+	cgs.lastBeInfo[0] = '\0';
 	if (cgs.beSupportedServer)
 	{
 		CG_BEUpdateUserInfo();

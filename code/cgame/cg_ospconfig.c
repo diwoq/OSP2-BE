@@ -497,6 +497,7 @@ void CG_OSPSupportedBEServer(qboolean value)
 
 void CG_BEUpdateUserInfo(void)
 {
+	char cmd[sizeof(cgs.lastBeInfo)];
 	int spectatorHud;
 	int freezeLook;       /* BE_INFO_FREEZE_LOOK — unused */
 	int callvoteMaplist;  /* BE_INFO_CALLVOTE_MAPLIST */
@@ -523,10 +524,10 @@ void CG_BEUpdateUserInfo(void)
 	{
 		spectatorHud |= 2; /* BE_SPECTATOR_HUD_SPECTATORS */
 	}
-	/* bit 4: full tInfo for spectators (any teamIndicator, drawFriend mode/bit4, and/or team1-16/teamRed/teamBlue).
+	/* bit 4: full tInfo for spectators (teamIndicator, drawFriend or enabled SuperHUD team overlay).
 	 * Nonzero teamIndicator covers follow-spec ally indicators without PI_SPECTATOR. */
 	if (cg_teamIndicator.integer || CG_DrawFriendMode() || CG_DrawFriendForSpecs() ||
-	        CG_SHUDHasTeamRedBlueElements())
+	        (cg_drawTeamOverlay.integer && CG_SHUDHasTeamRedBlueElements()))
 	{
 		spectatorHud |= 4; /* BE_SPECTATOR_HUD_TEAM_INDICATOR */
 	}
@@ -574,10 +575,15 @@ void CG_BEUpdateUserInfo(void)
 		mapdata |= 8; /* BE_MAPDATA_NEED_TPEXITS */
 	}
 
-	trap_SendClientCommand(va("beinfo %d %d %d %d %d %d %d %d\n",
-	                          spectatorHud, cg_respawnWeapon.integer,
-	                          freezeLook, callvoteMaplist, extendedAwards,
-	                          teamProxy, mapdata, 0));
+	Com_sprintf(cmd, sizeof(cmd), "beinfo %d %d %d %d %d %d %d %d\n",
+	            spectatorHud, cg_respawnWeapon.integer,
+	            freezeLook, callvoteMaplist, extendedAwards,
+	            teamProxy, mapdata, 0);
+	if (strcmp(cmd, cgs.lastBeInfo))
+	{
+		trap_SendClientCommand(cmd);
+		Q_strncpyz(cgs.lastBeInfo, cmd, sizeof(cgs.lastBeInfo));
+	}
 }
 
 // Disable be features

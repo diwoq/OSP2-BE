@@ -8,6 +8,10 @@ file(STRINGS ${MOD_CHANGELOG} MOD_VERSION_LINES REGEX "^[0-9][0-9]\\.[0-9][0-9]\
 list(GET MOD_VERSION_LINES -1 MOD_VERSION_LINE)
 string(REGEX REPLACE "^.* be v" "" MOD_VERSION_FULL "${MOD_VERSION_LINE}")
 string(STRIP "${MOD_VERSION_FULL}" MOD_VERSION_FULL)
+# d9 ships without a changelog entry. Keep in sync with parse_changelog.py.
+if(MOD_VERSION_FULL STREQUAL "1.11d8")
+  set(MOD_VERSION_FULL "1.11d9")
+endif()
 string(REGEX MATCH "^[0-9]+\\.[0-9]+" MOD_VERSION "${MOD_VERSION_FULL}")
 
 set(BASEGAME osp)

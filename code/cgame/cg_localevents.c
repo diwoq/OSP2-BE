@@ -76,6 +76,10 @@ void CG_LocalEventCvarChanged_cg_drawTeamOverlay(cvarTable_t* cvart)
 {
 	/* Keep teamoverlay=1 so server still sends tinfo HP even when local overlay draw is off. */
 	trap_Cvar_Set("teamoverlay", "1");
+	if (cg.snap && CG_SHUDHasTeamRedBlueElements())
+	{
+		CG_BEUpdateUserInfo();
+	}
 }
 
 void CG_LocalEventCvarChanged_cl_maxpackets(cvarTable_t* cvart)
