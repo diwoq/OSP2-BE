@@ -91,7 +91,7 @@ AddVar
 		flashcolor_weapon_shotgun 1 1 0 1;
 		flashcolor_weapon_grenadelauncher #0000ff;
 		flashcolor_weapon_rocketlauncher 1 0.75 0 1;
-		flashcolor_weapon_lightning 0.6 0.6 1 1;
+		flashcolor_weapon_lightning #008877;
 		flashcolor_weapon_plasmagun 0.6 0.6 1 1;
 		flashcolor_weapon_bfg 1 0.7 1 1;
 	}

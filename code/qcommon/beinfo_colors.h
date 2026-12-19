@@ -4,7 +4,7 @@ beinfo_colors.h - beinfo.cfg color keys and their built-in defaults (cgame + ui)
 
 cgame paints bright weapons / items with these defaults until beinfo.cfg
 sets brightcolor_<classname>; the menu shows them and writes the keys.
-flashcolor_weapon_* have no default: the stock flash is drawn.
+Unset flashcolor_weapon_* values let cgame choose the weapon's default flash.
 ===========================================================================
 */
 

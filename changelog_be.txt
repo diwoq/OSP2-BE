@@ -1249,5 +1249,9 @@ SuperHUD:
 16.12.2026 be v1.11d7
 * Credits updated
 
-19.12.2026 be v1.11d9
+19.12.2026 be v1.11d10
 * Outline improvements
+* Lightning Gun:
+  + cg_lightningHide 1 now keeps the impact effect visible
+  + Lightning impact matches the beam color
+  * Fixed default muzzle flash color

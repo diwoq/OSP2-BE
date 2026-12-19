@@ -1423,6 +1423,7 @@ typedef struct
 	qhandle_t   ringFlashModel;
 	qhandle_t   dishFlashModel;
 	qhandle_t   lightningExplosionModel;
+	qhandle_t   lightningImpactColorShader;
 
 	// weapon effect shaders
 	qhandle_t   railExplosionShader;

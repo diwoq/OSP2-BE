@@ -1351,6 +1351,24 @@ weapons/fragEffect
 }
 
 
+// cg_lightningImpact with a custom beam color
+models/weaphits/electric_color
+{
+	cull disable
+	{
+		clampmap models/weaphits/electric_color.tga
+		tcMod rotate 360
+		blendFunc GL_ONE GL_ONE
+		rgbGen entity
+	}
+	{
+		clampmap models/weaphits/electric_color2.tga
+		tcMod rotate 360
+		blendFunc GL_ONE GL_ONE
+		rgbGen identity
+	}
+}
+
 // From nemesis for cg_altPlasma 0/1/3
 sprites/plasma_color
 {

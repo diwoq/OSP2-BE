@@ -1308,6 +1308,7 @@ void CG_RegisterWeapon(int weaponNum)
 			}
 
 			cgs.media.lightningExplosionModel = trap_R_RegisterModel("models/weaphits/crackle.md3");
+			cgs.media.lightningImpactColorShader = trap_R_RegisterShader("models/weaphits/electric_color");
 
 			cgs.media.sfx_lghit1 = trap_S_RegisterSound("sound/weapons/lightning/lg_hit.wav", qfalse);
 			cgs.media.sfx_lghit2 = trap_S_RegisterSound("sound/weapons/lightning/lg_hit2.wav", qfalse);
@@ -2254,7 +2255,7 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 	qboolean isOurClient;
 	qboolean isEnemyClient;
 	qboolean isDelagEnabled;
-	qboolean hideBeam;
+	const playerColors_t* colors;
 
 	shaft_type = cg_altLightning.integer;
 	/* In a killcam replay our own body is seen from outside: its beam is drawn like anyone else's.
@@ -2273,8 +2274,8 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 
 		if (!CG_OwnCanFire(ps, WP_LIGHTNING))
 			return;
-		/* cg_lightningHide hides our beam, the alternative trail still works */
-		if (cg_lightningHide.integer && !CG_LGTrailMask())
+		/* The impact and trail need the trace even when the beam is hidden. */
+		if (cg_lightningHide.integer && !cg_lightningImpact.integer && !CG_LGTrailMask())
 			return;
 		if (ps->weaponstate != WEAPON_FIRING)
 			return;
@@ -2359,34 +2360,29 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 		if (shaft_type >= MAX_ALT_SHADERS || shaft_type < 0)
 			shaft_type = LIGHTNING_DEFAULT_SHADER;
 
+		colors = CG_LightningColorsOverride(isOurClient, isEnemyClient);
+		if (colors)
 		{
-			const playerColors_t* colors;
-			qboolean useColorShader;
-
-			colors = CG_LightningColorsOverride(isOurClient, isEnemyClient);
-			useColorShader = (colors != NULL);
-			if (useColorShader)
+			beam.shaderRGBA[0] = colors->lightning[0] * 255;
+			beam.shaderRGBA[1] = colors->lightning[1] * 255;
+			beam.shaderRGBA[2] = colors->lightning[2] * 255;
+			beam.shaderRGBA[3] = 255;
+		}
+		if (!(isViewClient && cg_lightningHide.integer))
+		{
+			if (colors)
 			{
 				beam.customShader = cg_nomip.integer & 1 ? cgs.media.enemyLightningBoltNoPicMip[shaft_type] : cgs.media.enemyLightningBolt[shaft_type];
-				beam.shaderRGBA[0] = colors->lightning[0] * 255;
-				beam.shaderRGBA[1] = colors->lightning[1] * 255;
-				beam.shaderRGBA[2] = colors->lightning[2] * 255;
-				beam.shaderRGBA[3] = 255;
 			}
 			else
 				beam.customShader = cg_nomip.integer & 1 ? cgs.media.lightningBoltNoPicMip[shaft_type] : cgs.media.lightningBolt[shaft_type];
-		}
-
-		hideBeam = isViewClient && cg_lightningHide.integer;
-		if (!hideBeam)
-		{
 			trap_R_AddRefEntityToScene(&beam);
 		}
 
 		// alternative trail (cg_lightningTrail), independent of cg_lightningImpact
-		CG_LGTrailUpdate(cent->currentState.number, &trace, CG_LightningColorsOverride(isOurClient, isEnemyClient));
+		CG_LGTrailUpdate(cent->currentState.number, &trace, colors);
 
-		if (trace.fraction < 1.0f && cg_lightningImpact.integer && !hideBeam)
+		if (trace.fraction < 1.0f && cg_lightningImpact.integer)
 		{
 			vec3_t angles;
 			vec3_t dir;
@@ -2394,7 +2390,8 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 
 			VectorSubtract(beam.oldorigin, beam.origin, dir);
 			dist = VectorNormalize(dir);
-			memset(&beam, 0, sizeof(beam));
+			beam.reType = RT_MODEL;
+			beam.customShader = colors ? cgs.media.lightningImpactColorShader : 0;
 			beam.hModel = cgs.media.lightningExplosionModel;
 			VectorMA(trace.endpos, -16, dir, beam.origin);
 			angles[0] = rand() % 360;
@@ -2655,6 +2652,12 @@ static qboolean CG_FlashColor(weapon_t weaponNum, const weaponInfo_t* weapon, co
 	if (cgs.beFlashColorSet[weaponNum])
 	{
 		VectorCopy(cgs.beFlashColor[weaponNum], color);
+		return qtrue;
+	}
+	if (weaponNum == WP_LIGHTNING)
+	{
+		/* Default LG muzzle flash (#008877). */
+		VectorSet(color, 0.0f, 136.0f / 255.0f, 119.0f / 255.0f);
 		return qtrue;
 	}
 	return qfalse;

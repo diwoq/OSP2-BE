@@ -967,6 +967,11 @@ static void FX_Lightning(const vec3_t vieworg, vec3_t viewaxis[3])
 		VectorNormalize(dir);
 		memset(&beam, 0, sizeof(beam));
 		beam.hModel = trap_R_RegisterModel("models/weaphits/crackle.md3");
+		if (colored)
+		{
+			beam.customShader = trap_R_RegisterShaderNoMip("models/weaphits/electric_color");
+			FX_SetRGBA(&beam, color);
+		}
 		VectorMA(end, -16.0f, dir, beam.origin);
 		angles[0] = rand() % 360;
 		angles[1] = rand() % 360;
