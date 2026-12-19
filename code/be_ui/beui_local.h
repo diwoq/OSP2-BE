@@ -163,7 +163,8 @@ const char* BEUI_CvarLatchedDefault(const char* cvar);   /* UIK latched hook */
 
 /* beui_crosshair.c: crosshair preview with simulated hits; row height
    BEUI_XHAIR_PREVIEW_H, returns qtrue when the PIN / UNPIN button is clicked */
-#define  BEUI_XHAIR_PREVIEW_H 160.0f
+#define  BEUI_XHAIR_PREVIEW_H 96.0f
+void     BEUI_CrosshairSliderChanged(const char* cvar);
 qboolean BEUI_DrawCrosshairPreview(const uikRect_t* r, qboolean pinned);
 
 /*

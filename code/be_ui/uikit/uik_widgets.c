@@ -2474,11 +2474,7 @@ qboolean UIK_IconChip(const char* idStr, qhandle_t icon, qboolean on, float x, f
 
 qboolean UIK_ChipEx(const char* label, qboolean on, float x, float y, float minW, float* outW)
 {
-	vec4_t    frame;
 	uikRect_t r;
-	uikId_t   id;
-	qboolean  clicked;
-	qboolean  hot;
 
 	r.x = x;
 	r.y = y;
@@ -2493,15 +2489,34 @@ qboolean UIK_ChipEx(const char* label, qboolean on, float x, float y, float minW
 		*outW = r.w;
 	}
 
-	id = UIK_Id(label);
-	clicked = UIK_Click(id, &r) || UIK_NavActivate(id);
-	hot = UIK_NavItemH(id, &r) || UIK_IsHot(id);
+	return UIK_ChipRect(label, 0, on, &r);
+}
+
+qboolean UIK_ChipRect(const char* label, qhandle_t icon, qboolean on, const uikRect_t* r)
+{
+	vec4_t frame;
+	uikId_t id = UIK_Id(label);
+	qboolean clicked = UIK_Click(id, r) || UIK_NavActivate(id);
+	qboolean hot = UIK_NavItemH(id, r) || UIK_IsHot(id);
+	float x = r->x + r->w * 0.5f;
+	float y = r->y + r->h * 0.5f;
 
 	uik_FaintFrame(frame);
-	UIK_RoundRect(UIK_RR_FIELD, r.x, r.y, r.w, r.h, UIK_FADE(hot, uik_theme.fieldBg, uik_theme.rowHover),
+	UIK_RoundRect(UIK_RR_FIELD, r->x, r->y, r->w, r->h, UIK_FADE(hot, uik_theme.fieldBg, uik_theme.rowHover),
 	              on ? uik_theme.highlight : UIK_HOT(hot, frame));
-	UIK_Text(r.x + r.w * 0.5f, r.y + r.h * 0.5f, label, UIK_TEXT_SMALL,
-	         UIK_HOT(on || hot, uik_theme.textDim), UIK_ALIGN_CENTER | UIK_VCENTER);
+	if (icon)
+	{
+		float tw = UIK_TextWidth(label, UIK_TEXT_SMALL);
+		float side = Com_Clamp(0.0f, r->h - 4.0f, r->w - tw - 6.0f);
+		if (side > 14.0f)
+			side = 14.0f;
+		if (side >= 8.0f)
+		{
+			UIK_Image(icon, x - (tw + side + 2.0f) * 0.5f, y - side * 0.5f, side, side, NULL);
+			x += (side + 2.0f) * 0.5f;
+		}
+	}
+	UIK_Text(x, y, label, UIK_TEXT_SMALL, UIK_HOT(on || hot, uik_theme.textDim), UIK_ALIGN_CENTER | UIK_VCENTER);
 
 	if (clicked)
 	{

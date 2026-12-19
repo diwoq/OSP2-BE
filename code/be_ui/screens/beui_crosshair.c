@@ -16,9 +16,7 @@ cg_crosshairHealth: the crosshair takes the health color and ignores its own
 colors and hit colors, like CG_CrosshairGetColor; the HP stepper picks the
 simulated health (cg_healthColorLevels, cg_healthLow/Mid and their colors).
 
-Layout: HIT / H / M / L (100 / 65 / 40 / 15 damage) and PICKUP above the
-box, PIN at the right; weapon chips (per weapon crosshair, -1 = general)
-below it.
+Layout: weapon grid on the left, PIN and simulated events on the right.
 
 Backgrounds: gfx/be_ui/crosshair_bg1 .. crosshair_bg8 (tga/jpg/png, any size,
 cropped to the box keeping the aspect); "Plain" (number 1) is a flat two-tone.
@@ -245,8 +243,10 @@ static float bxh_scaleX;    /* X offset */
 static float bxh_scaleY;    /* height, Y offset */
 static float bxh_scaleW;    /* width */
 
-static void BXH_UpdateScale(void)
+static void BXH_UpdateScale(const uikRect_t* box)
 {
+	float width, height, fit;
+	float size = BXH_Value("cg_crosshairSize");
 	float s = uis.scale > 0.0f ? uis.scale : 1.0f;
 
 	bxh_scaleX = (uis.glconfig.vidWidth / 640.0f) / s;
@@ -256,6 +256,20 @@ static void BXH_UpdateScale(void)
 		bxh_scaleX = bxh_scaleY = 1.0f;
 	}
 	bxh_scaleW = BXH_Int("cg_crosshairAspectRatioFix") ? bxh_scaleY : bxh_scaleX;
+
+	/* Preserve native size unless the resting reticle would be clipped. */
+	if (BXH_Int("ch_crosshairDecor") && BXH_Value("ch_crosshairDecorSize") > size)
+		size = BXH_Value("ch_crosshairDecorSize");
+	width = size * bxh_scaleW + 2.0f * fabs(BXH_Value("cg_crosshairX")) * bxh_scaleX;
+	height = (size + 2.0f * fabs(BXH_Value("cg_crosshairY"))) * bxh_scaleY;
+	fit = 1.0f;
+	if (width > box->w - 32.0f)
+		fit = (box->w - 32.0f) / width;
+	if (height * fit > box->h - 4.0f)
+		fit = (box->h - 4.0f) / height;
+	bxh_scaleX *= fit;
+	bxh_scaleY *= fit;
+	bxh_scaleW *= fit;
 }
 
 static void BXH_DrawPart(qhandle_t shader, float cx, float cy, float size, const vec4_t color)
@@ -306,7 +320,7 @@ static void BXH_DrawScene(const uikRect_t* box)
 	}
 	UIK_DrawFrame(box->x, box->y, box->w, box->h, 1.0f, uik_theme.panelBorder);
 
-	BXH_UpdateScale();
+	BXH_UpdateScale(box);
 	cx = box->x + box->w * 0.5f + BXH_Value("cg_crosshairX") * bxh_scaleX;
 	cy = box->y + box->h * 0.5f + BXH_Value("cg_crosshairY") * bxh_scaleY;
 
@@ -362,72 +376,88 @@ static void BXH_Hit(int damage)
 	bxh_hitDamage = damage;
 }
 
+void BEUI_CrosshairSliderChanged(const char* cvar)
+{
+	int i;
+
+	for (i = 0; i < (int)ARRAY_LEN(bxh_weapons); i++)
+	{
+		if (!Q_stricmp(cvar, bxh_weapons[i].cvar))
+		{
+			bxh_weapon = i;
+			return;
+		}
+	}
+}
+
+/* bxh_weapons follows weapon_t from WP_NONE through WP_BFG. */
+static void BXH_WeaponButton(int index, const uikRect_t* r)
+{
+	qhandle_t icon = index ? trap_R_RegisterShaderNoMip(BG_FindItemForWeapon((weapon_t)index)->icon) : 0;
+
+	if (UIK_ChipRect(bxh_weapons[index].label, icon, index == bxh_weapon, r))
+		bxh_weapon = index;
+}
+
 qboolean BEUI_DrawCrosshairPreview(const uikRect_t* r, qboolean pinned)
 {
+	static const char* const hits[] = { "H", "M", "L" };
+	static const int damage[] = { 65, 40, 15 };
 	uikRect_t box;
 	uikRect_t b;
-	qboolean  pinClicked = qfalse;
-	float     w;
-	int       i;
+	qboolean pinClicked;
+	float left = r->x + 6.0f;
+	float width = r->w - 12.0f;
+	float panel = Com_Clamp(108.0f, 160.0f, width * 0.26f);
+	float cell = (panel - 4.0f) / 3.0f;
+	float right = left + width - panel;
+	int i;
 
-	/* the box is at least as wide as the "Gun" chip row under it */
-	{
-		float need = UIK_TextWidth("Gun", UIK_TEXT_SMALL) + 8.0f;
-
-		for (i = 0; i < (int)ARRAY_LEN(bxh_weapons); i++)
-		{
-			need += UIK_TextWidth(bxh_weapons[i].label, UIK_TEXT_SMALL) + 12.0f + (i ? 2.0f : 0.0f);
-		}
-		box.w = need > 260.0f ? need : 260.0f;
-		if (box.w > r->w - 12.0f)
-		{
-			box.w = r->w - 12.0f;
-		}
-	}
-	box.x = r->x + 6.0f;
-	box.y = r->y + 26.0f;
-	box.h = 104.0f;
+	box.x = left + panel + 5.0f;
+	box.y = r->y + 4.0f;
+	box.w = width - 2.0f * (panel + 5.0f);
+	box.h = r->h - 8.0f;
 
 	UIK_PushId("xhair");
-
-	/* above the box: HIT [H|M|L] PICKUP, PIN at the right (order of the hit colors) */
-	b.x = box.x;
-	b.y = r->y + 4.0f;
-	b.w = 44.0f;
-	b.h = 18.0f;
-	if (UIK_Button("HIT", &b, UIK_TEXT_NORMAL))
+	b.x = left;
+	b.y = box.y;
+	b.w = panel;
+	b.h = (box.h - 6.0f) / 4.0f;
+	BXH_WeaponButton(0, &b);
+	b.w = cell;
+	for (i = 1; i < (int)ARRAY_LEN(bxh_weapons); i++)
 	{
+		b.x = left + ((i - 1) % 3) * (cell + 2.0f);
+		b.y = box.y + (1 + (i - 1) / 3) * (b.h + 2.0f);
+		BXH_WeaponButton(i, &b);
+	}
+
+	b.w = 40.0f;
+	b.h = 15.0f;
+	b.x = right + panel - b.w;
+	b.y = box.y;
+	pinClicked = UIK_ChipRect(pinned ? "UNPIN" : "PIN", 0, pinned, &b);
+	UIK_FillRect(right, box.y + 19.0f, panel, 1.0f, uik_theme.panelBorder);
+
+	b.x = right;
+	b.y = box.y + 24.0f;
+	b.h = (box.h - 28.0f) / 3.0f;
+	b.w = panel;
+	if (UIK_ChipRect("HIT", 0, qfalse, &b))
 		BXH_Hit(100);
-	}
-	b.x += b.w + 1.0f;
-	b.w = 20.0f;
-	if (UIK_Button("H", &b, UIK_TEXT_NORMAL))
+	b.y += b.h + 2.0f;
+	b.w = cell;
+	for (i = 0; i < 3; i++)
 	{
-		BXH_Hit(65);
+		b.x = right + i * (cell + 2.0f);
+		if (UIK_ChipRect(hits[i], 0, qfalse, &b))
+			BXH_Hit(damage[i]);
 	}
-	b.x += b.w + 1.0f;
-	if (UIK_Button("M", &b, UIK_TEXT_NORMAL))
-	{
-		BXH_Hit(40);
-	}
-	b.x += b.w + 1.0f;
-	if (UIK_Button("L", &b, UIK_TEXT_NORMAL))
-	{
-		BXH_Hit(15);
-	}
-	b.x += b.w + 8.0f;
-	b.w = 60.0f;
-	if (UIK_Button("PICKUP", &b, UIK_TEXT_NORMAL))
-	{
+	b.x = right;
+	b.y += b.h + 2.0f;
+	b.w = panel;
+	if (UIK_ChipRect("PICKUP", 0, qfalse, &b))
 		bxh_pickupTime = uis.realtime;
-	}
-
-	b.w = 56.0f;
-	b.x = r->x + r->w - b.w - 4.0f;
-	if (UIK_Button(pinned ? "UNPIN" : "PIN", &b, UIK_TEXT_NORMAL))
-	{
-		pinClicked = qtrue;
-	}
 
 	BXH_DrawScene(&box);
 
@@ -487,37 +517,6 @@ qboolean BEUI_DrawCrosshairPreview(const uikRect_t* r, qboolean pinned)
 		bxh_healthStep = (bxh_healthStep + UIK_Stepper("xhp", va("HP %d", bxh_healthSteps[bxh_healthStep]), &b) + n) % n;
 	}
 
-	/* below the box: gun whose crosshair is previewed; the chips share the box width */
-	{
-		int   n = (int)ARRAY_LEN(bxh_weapons);
-		float cy = box.y + box.h + 6.0f;
-		float x0 = box.x + UIK_TextWidth("Gun", UIK_TEXT_SMALL) + 8.0f;
-		float natural = 0.0f;
-		float extra;
-		float cx = x0;
-
-		for (i = 0; i < n; i++)
-		{
-			natural += UIK_TextWidth(bxh_weapons[i].label, UIK_TEXT_SMALL) + 12.0f;
-		}
-		extra = (box.x + box.w - x0 - natural - 2.0f * (n - 1)) / n;
-		if (extra < 0.0f)
-		{
-			extra = 0.0f;
-		}
-
-		UIK_Text(box.x, cy + 7.0f, "Gun", UIK_TEXT_SMALL, uik_theme.textDim, UIK_VCENTER);
-		for (i = 0; i < n; i++)
-		{
-			float minW = UIK_TextWidth(bxh_weapons[i].label, UIK_TEXT_SMALL) + 12.0f + extra;
-
-			if (UIK_ChipEx(bxh_weapons[i].label, bxh_weapon == i, cx, cy, minW, &w))
-			{
-				bxh_weapon = i;
-			}
-			cx += w + 2.0f;
-		}
-	}
 	UIK_PopId();
 	return pinClicked;
 }

@@ -1240,7 +1240,10 @@ static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 			break;
 
 		case BES_SLIDER:
-			UIK_CvarSlider(s->label, s->cvar, s->min, s->max, s->step, s->flags, r, s->traits);
+			if (UIK_CvarSlider(s->label, s->cvar, s->min, s->max, s->step, s->flags, r, s->traits))
+			{
+				BEUI_CrosshairSliderChanged(s->cvar);
+			}
 			break;
 
 		case BES_MACCEL:

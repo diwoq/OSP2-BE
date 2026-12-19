@@ -414,6 +414,8 @@ qboolean UIK_Segmented(const char* id, const char* const* names, int count, int*
 qboolean UIK_Chip(const char* label, qboolean on, float x, float y, float* outW);
 /* same, at least minW wide */
 qboolean UIK_ChipEx(const char* label, qboolean on, float x, float y, float minW, float* outW);
+/* Fixed bounds, optional icon centered together with the label. */
+qboolean UIK_ChipRect(const char* label, qhandle_t icon, qboolean on, const uikRect_t* r);
 /* label and a checkbox right of it, ending at rightX (corner of a screen); qtrue on click */
 qboolean UIK_CornerCheckbox(const char* label, qboolean on, float rightX, float y, float h);
 /* square 14x14 toggle with an icon */
