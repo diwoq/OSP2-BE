@@ -40,9 +40,6 @@ def write_latest_version(filename: str, changelog: list[str]):
   with open(filename, "w") as file:
     version_line = changelog[-1].split("\n", 1)[0]
     version_name = version_line.split(" ")[2]
-    # d9 ships without a changelog entry. Keep in sync with cmake/mod.cmake.
-    if version_name.strip() == "v1.11d8":
-      version_name = "v1.11d9"
 
     # "be-1.10c": the number without the leading "v", as OSP_VERSION (cmake/mod.cmake);
     # the Linux updater turns it back into "be v1.10c" to find the changelog entry
