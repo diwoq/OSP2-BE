@@ -3376,54 +3376,37 @@ New credits
 */
 void CG_OSPDrawNewCredits(void)
 {
+	static const char* credits[] =
+	{
+		"by diwoc",
+		"",
+		"Based on OSP2",
+		"with code and assets from other Quake projects",
+		"",
+		"Special thanks to",
+		"Snems, Kr3m, Mirage, Mus1n, Zenx, Tuborg",
+		"Meta, Konstalker, RTGoosevity, enq3, John Coffey",
+		"Maked, Roskoshny, Sir.Nasir, Cyrax, x0ry, Neil Toronto"
+	};
+	const int font = 49; // Bookerly
+	const int showTime = 8000;
+	const float charHeight = 14.0f, charWidth = 8.0f;
+	const float lineHeight = 18.0f;
+	const float titleHeight = 28.0f;
+	const float padding = 12.0f;
+	const float w = 440.0f;
+	const float h = padding * 2 + titleHeight + ARRAY_LEN(credits) * lineHeight;
+	const float x = (SCREEN_WIDTH - w) * 0.5f;
+	const float y = (SCREEN_HEIGHT - h) * 0.5f;
+	const float textX = x + w * 0.5f;
+	const float textY = y + padding;
 	int i;
-
-	int showTime = 8000;
-
-	float x = 100.0f;
-	float y = 80.0f;
-	float w = 440.0f;
-	float h = 342.0f;
-	float charHeight = 14, charWidth = 8;
-	float textX = (w / 2) + x;
-	float textY = y + 2.0f;
-	float lineY;
 	int borderSize = 2;
 	int direction = 12;
 	float speed = 0.005f;
 	float gradientScale = 0.05f;
 	vec4_t bgColor = { 0.05, 0.05, 0.05, 0.5 };
 	vec4_t border = { 0, 0, 0, 2 };
-	float firstLineHeight;
-	float baseY;
-
-	char* credits[] =
-	{
-		"OSP2 BLACK EDITION",
-		"by diwoc",
-		"https://q3a.space/",
-		"",
-		"Based on OSP2 by Snems",
-		"https://github.com/snems/OSP2",
-		"",
-		"Special thanks to:",
-		"Snems, Kr3m, Mirage, Mus1n",
-		"Zenx, Tuborg, Meta, Konstalker",
-		"RTGoosevity, enq3, John Coffey, Maked, Roskoshny, Sir.Nasir",
-		"",
-		"Based on source codes/assets:",
-		"OSP   ^Bhttps://www.orangesmoothie.org",
-		"Cyrax   ^Bhttps://github.com/ec-/baseq3a",
-		"x0ry   ^Bhttps://github.com/xq3e/engine",
-		"Neil Toronto   ^Bhttp://ra.is/unlagged",
-		"Ratmod   ^Bhttps://github.com/rdntcntrl/ratoa_gamecode",
-		"Devotion   ^Bhttps://github.com/alcachofass/devotion",
-		"Q3 1.16n X-Mod   ^Bhttps://github.com/navgg/Quake-3-1.16n-extensions",
-		"Nemesis 1.16n   ^Bhttps://github.com/dledmonds/quake3-nemesis-1.16n",
-		"CPMA   ^Bhttps://playmorepromode.com/",
-		"Trinity   ^Bhttps://github.com/ernie/trinity",
-		NULL
-	};
 	static int startTime = 0;
 
 
@@ -3449,50 +3432,31 @@ void CG_OSPDrawNewCredits(void)
 	// background
 	CG_FillRect(x, y, w, h, bgColor);
 
-	// version
 	CG_OSPDrawStringNew(
-	    x + w - 2, y,
-	    XSTRINGIFY(OSP_VERSION),
-	    colorBlack,
-	    NULL,
-	    6, 8,
-	    0,
-	    DS_PROPORTIONAL | DS_HRIGHT,
-	    4,
-	    NULL, NULL, NULL
+	    x + w - 6, y + 4, XSTRINGIFY(OSP_VERSION),
+	    colorWhite, colorBlack,
+	    6, 10, w,
+	    DS_SHADOW | DS_PROPORTIONAL | DS_HRIGHT,
+	    font, NULL, NULL, NULL
 	);
-
-	firstLineHeight = charHeight * 2.0f;
 
 	// title
 	CG_OSPDrawStringNew(
-	    textX, textY,
-	    credits[0],
-	    colorWhite,
-	    colorBlack,
-	    charWidth * 2, firstLineHeight,
-	    w,
+	    textX, textY, "OSP2 BLACK EDITION",
+	    colorWhite, colorBlack,
+	    charWidth * 2, titleHeight, w,
 	    DS_SHADOW | DS_PROPORTIONAL | DS_HCENTER,
-	    6,
-	    NULL, border, colorBlack
+	    font, NULL, border, colorBlack
 	);
 
-	baseY = textY + firstLineHeight;
-
-	// credits
-	for (i = 1; credits[i] != NULL; i++)
+	for (i = 0; i < (int)ARRAY_LEN(credits); i++)
 	{
-		lineY = baseY + (i - 1) * charHeight;
 		CG_OSPDrawStringNew(
-		    textX, lineY,
-		    credits[i],
-		    colorWhite,
-		    colorBlack,
-		    charWidth, charHeight,
-		    w,
+		    textX, textY + titleHeight + i * lineHeight,
+		    credits[i], colorWhite, colorBlack,
+		    charWidth, charHeight, w,
 		    DS_SHADOW | DS_PROPORTIONAL | DS_HCENTER,
-		    16,
-		    NULL, NULL, NULL
+		    font, NULL, NULL, NULL
 		);
 	}
 	// border

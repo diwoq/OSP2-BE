@@ -12,7 +12,7 @@ OSP2-BE CREDITS
 
 #include "ui_local.h"
 
-#define CGX_CREDITS_END 2268 /* +3 lines of 1.65 * 18: RTGoosevity, Sir.Nasir, Anonymous #3 */
+#define CGX_CREDITS_END 2357
 #define DEFAULT_YSTEP 0.406f
 
 #define PITCH1 21
@@ -952,6 +952,9 @@ static void UI_CreditMenu2_Draw(void)
 		DRAW_WSTEP1("")
 		DRAW_WSTEP1("xq3osp (server-side)")
 		DRAW_WSTEP1("https://github.com/JKornev/xq3osp")
+		DRAW_WSTEP1("")
+		DRAW_WSTEP1("Quake Zero")
+		DRAW_WSTEP1("https://github.com/foressssst/ioquakezero")
 		DRAW_WSTEP1("")
 		DRAW_WSTEP1("")
 		DRAW_WSTEP1("")

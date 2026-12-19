@@ -669,7 +669,8 @@ typedef struct
 
 	qboolean        useOutline;
 	vec4_t          outlineColor;
-	qhandle_t       outlineShader;
+	int             outlineSize;
+	qboolean        outlineEdge;
 	qboolean        freezeActive;
 	vec4_t          freezeColor;
 	qhandle_t       freezeShader;

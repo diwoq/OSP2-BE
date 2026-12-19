@@ -101,8 +101,8 @@ static const char* const bep_lgSideNames[]  = { "As yours", "Default", "1", "2",
 static const char* const bep_stepsValues[] = { "-1", "0", "1", "2", "3", "4" };
 static const char* const bep_stepsNames[]  = { "From model", "Normal", "Boot", "Flesh", "Mech", "Energy" };
 
-static const char* const bep_outlineSizeValues[] = { "0", "1", "2" };
-static const char* const bep_outlineSizeNames[]  = { "Off", "Thin", "Medium" };
+static const char* const bep_outlineSizeValues[] = { "1", "2" };
+static const char* const bep_outlineSizeNames[]  = { "Thin", "Medium" };
 
 static const char* const bep_uniqueTableValues[] = { "1", "2" };
 static const char* const bep_uniqueTableNames[]  = { "Default", "Bright" };
@@ -176,6 +176,7 @@ static const bepRow_t bep_rowsYou[] =
 	BP_NONE("Color", "not drawn on you"),
 	BP_NONE("Unique outline color", "enemies only"),
 	BP_NONE("Thickness", "not drawn on you"),
+	BP_NONE("Edge", "not drawn on you"),
 
 	BP_GRP("Effects"),
 	BP_CLR("Shadow (you and team)", "cg_altShadowColor", 0),
@@ -221,7 +222,8 @@ static const bepRow_t bep_rowsTeam[] =
 	BP_BIT("Draw outline", "cg_drawOutline", 2),
 	BP_CLR("Color", "cg_teamOutlineColor", 0),
 	BP_NONE("Unique outline color", "enemies only"),
-	BP_CMB("Thickness", "cg_teamOutlineSize", bep_outlineSizeValues, bep_outlineSizeNames, UIK_CVF_LATCH),
+	BP_CMB("Thickness", "cg_teamOutlineSize", bep_outlineSizeValues, bep_outlineSizeNames, 0),
+	BP_CHK("Edge", "cg_teamOutlineEdge"),
 
 	BP_GRP("Effects"),
 	BP_CLR("Shadow (you and team)", "cg_altShadowColor", 0),
@@ -265,7 +267,8 @@ static const bepRow_t bep_rowsEnemy[] =
 	BP_BIT("Draw outline", "cg_drawOutline", 1),
 	BP_CLR("Color", "cg_enemyOutlineColor", 0),
 	BP_CHK("Unique outline color", "cg_enemyOutlineColorUnique"),
-	BP_CMB("Thickness", "cg_enemyOutlineSize", bep_outlineSizeValues, bep_outlineSizeNames, UIK_CVF_LATCH),
+	BP_CMB("Thickness", "cg_enemyOutlineSize", bep_outlineSizeValues, bep_outlineSizeNames, 0),
+	BP_CHK("Edge", "cg_enemyOutlineEdge"),
 
 	BP_GRP("Effects"),
 	BP_CLR("Shadow", "cg_enemyAltShadowColor", 0),
@@ -903,6 +906,12 @@ static void BEP_DrawRow(const bepRow_t* row, int tab, int index)
 			break;
 
 		case BPR_COMBO:
+			if (row->values == bep_outlineSizeValues)
+			{
+				float size = trap_Cvar_VariableValue(row->cvar);
+				if (size != 1.0f && size != 2.0f)
+					trap_Cvar_Set(row->cvar, "2");
+			}
 			if (UIK_CvarCombo(row->label, row->cvar, row->values, row->names, row->count, row->flags, &r))
 			{
 				if (BEP_WeaponOf(row->cvar) != BEUI_FX_NONE)
@@ -1158,7 +1167,7 @@ static void BEP_DrawModel(int side)
 	if (outline)
 	{
 		spec.outlineColorCvar = s->outlineColorCvar;
-		spec.outlineSize = (int)trap_Cvar_VariableValue(s->outlineSizeCvar);
+		spec.outlineSize = trap_Cvar_VariableValue(s->outlineSizeCvar) == 1.0f ? 1 : 2;
 	}
 
 	/* CLEAR: drops the previewed effects (frozen, quad, battle suit); drawn before the

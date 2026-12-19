@@ -412,7 +412,9 @@ vmCvar_t        cg_enemyOutlineColor;
 vmCvar_t        cg_teamOutlineColor;
 vmCvar_t        cg_enemyOutlineColorUnique;
 vmCvar_t        cg_enemyOutlineSize;
+vmCvar_t        cg_enemyOutlineEdge;
 vmCvar_t        cg_teamOutlineSize;
+vmCvar_t        cg_teamOutlineEdge;
 vmCvar_t        cg_underwaterFovWarp;
 vmCvar_t        cg_altBlood;
 vmCvar_t        cg_altBloodColor;
@@ -989,10 +991,12 @@ cvarTable_t cvarTable[] =
 	{ &cg_hitBoxColor, "cg_hitBoxColor", "004444", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_hitBoxColor },
 	{ &cg_drawGunForceAspect, "cg_drawGunForceAspect", "0", CVAR_ARCHIVE },
 	{ &cg_drawOutline, "cg_drawOutline", "3", CVAR_ARCHIVE, CG_LocalEventBeFeaturesChanged },
-	{ &cg_enemyOutlineSize, "cg_enemyOutlineSize", "1", CVAR_ARCHIVE | CVAR_LATCH },
+	{ &cg_enemyOutlineSize, "cg_enemyOutlineSize", "1", CVAR_ARCHIVE },
+	{ &cg_enemyOutlineEdge, "cg_enemyOutlineEdge", "1", CVAR_ARCHIVE },
 	{ &cg_enemyOutlineColor, "cg_enemyOutlineColor", "00FF00", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_enemyOutlineColor },
 	{ &cg_enemyOutlineColorUnique, "cg_enemyOutlineColorUnique", "0", CVAR_ARCHIVE, CG_LocalEventBeFeaturesChanged },
-	{ &cg_teamOutlineSize, "cg_teamOutlineSize", "1", CVAR_ARCHIVE | CVAR_LATCH },
+	{ &cg_teamOutlineSize, "cg_teamOutlineSize", "1", CVAR_ARCHIVE },
+	{ &cg_teamOutlineEdge, "cg_teamOutlineEdge", "0", CVAR_ARCHIVE },
 	{ &cg_teamOutlineColor, "cg_teamOutlineColor", "FFFFFF", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_teamOutlineColor },
 	{ &cg_underwaterFovWarp, "cg_underwaterFovWarp", "1", CVAR_ARCHIVE },
 	{ &cg_altBlood, "cg_altBlood", "0", CVAR_ARCHIVE, CG_LocalEventBeFeaturesChanged },
@@ -1436,7 +1440,8 @@ void CG_RegisterCvars(void)
 
 		trap_Cvar_Register(cv->vmCvar, cv->cvarName, cv->defaultString, cv->cvarFlags);
 		cv->forceModelModificationCount = cv->vmCvar->modificationCount;
-		if (cv->vmCvar == &cg_drawTeamOverlay)
+		if (cv->vmCvar == &cg_drawTeamOverlay || cv->vmCvar == &cg_enemyOutlineSize ||
+		        cv->vmCvar == &cg_teamOutlineSize)
 		{
 			cv->forceModelModificationCount = -2;
 		}
@@ -1533,6 +1538,12 @@ void CG_UpdateCvars(int maxEntries)
 		if (cv->forceModelModificationCount == cv->vmCvar->modificationCount)
 		{
 			continue;
+		}
+		if ((cv->vmCvar == &cg_enemyOutlineSize || cv->vmCvar == &cg_teamOutlineSize) &&
+		        cv->vmCvar->value != 1.0f && cv->vmCvar->value != 2.0f)
+		{
+			trap_Cvar_Set(cv->cvarName, "2");
+			trap_Cvar_Update(cv->vmCvar);
 		}
 		cv->forceModelModificationCount = cv->vmCvar->modificationCount;
 
@@ -2602,17 +2613,7 @@ static void CG_RegisterGraphics(void)
 	cgs.media.hboxShaderNew_nocull      = trap_R_RegisterShader("hboxNew_nocull");
 	cgs.media.hboxShaderNew_cullback    = trap_R_RegisterShader("hboxNew_cullback");
 
-	// Enemy outline
-	cgs.media.outlineShader =
-	    (cg_enemyOutlineSize.integer == 1) ? trap_R_RegisterShader("outlineThin") :
-	    (cg_enemyOutlineSize.integer == 2) ? trap_R_RegisterShader("outlineMedium") :
-	    trap_R_RegisterShader("outlineMedium");
-
-	// Team outline
-	cgs.media.teamOutlineShader =
-	    (cg_teamOutlineSize.integer == 1) ? trap_R_RegisterShader("outlineThin") :
-	    (cg_teamOutlineSize.integer == 2) ? trap_R_RegisterShader("outlineMedium") :
-	    trap_R_RegisterShader("outlineMedium");
+	CG_RegisterOutlines();
 
 	cgs.media.unknownSkinIcon = trap_R_RegisterShaderNoMip("models/players/icon_unknown.tga");
 

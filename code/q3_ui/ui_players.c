@@ -812,24 +812,19 @@ static unsigned char UI_ColorFloatToByte(float value)
 	return (unsigned char)channel;
 }
 
-static void UI_AddOutlineEntity(const refEntity_t* source, const playerInfo_t* pi)
+#include "../qcommon/be_outline.h"
+
+static void UI_AddOutlineEntity(const refEntity_t* source, const playerInfo_t* pi, const refdef_t* view)
 {
-	refEntity_t outline;
+	byte rgba[4];
 
-	if (!pi->useOutline || !pi->outlineShader)
-	{
+	if (!pi->useOutline)
 		return;
-	}
-
-	outline = *source;
-	outline.customSkin = 0;
-	outline.customShader = pi->outlineShader;
-	outline.shaderRGBA[0] = UI_ColorFloatToByte(pi->outlineColor[0]);
-	outline.shaderRGBA[1] = UI_ColorFloatToByte(pi->outlineColor[1]);
-	outline.shaderRGBA[2] = UI_ColorFloatToByte(pi->outlineColor[2]);
-	outline.shaderRGBA[3] = 0xff;
-
-	trap_R_AddRefEntityToScene(&outline);
+	rgba[0] = UI_ColorFloatToByte(pi->outlineColor[0]);
+	rgba[1] = UI_ColorFloatToByte(pi->outlineColor[1]);
+	rgba[2] = UI_ColorFloatToByte(pi->outlineColor[2]);
+	rgba[3] = 255;
+	BE_AddOutline(source, view, tan(DEG2RAD(view->fov_y) * 0.5f), pi->outlineSize, pi->outlineEdge, rgba);
 }
 
 static void UI_AddFrozenOverlay(const refEntity_t* source, const playerInfo_t* pi)
@@ -1254,7 +1249,7 @@ void UI_DrawPlayer(float x, float y, float w, float h, playerInfo_t* pi, int tim
 	if (!UI_XrayPart(&legs, pi, pi->xrayLegs))
 	{
 		trap_R_AddRefEntityToScene(&legs);
-		UI_AddOutlineEntity(&legs, pi);
+		UI_AddOutlineEntity(&legs, pi, &refdef);
 		UI_AddFrozenOverlay(&legs, pi);
 		UI_AddShellEntity(&legs, pi);
 	}
@@ -1299,7 +1294,7 @@ void UI_DrawPlayer(float x, float y, float w, float h, playerInfo_t* pi, int tim
 	if (!UI_XrayPart(&torso, pi, pi->xrayTorso))
 	{
 		trap_R_AddRefEntityToScene(&torso);
-		UI_AddOutlineEntity(&torso, pi);
+		UI_AddOutlineEntity(&torso, pi, &refdef);
 		UI_AddFrozenOverlay(&torso, pi);
 		UI_AddShellEntity(&torso, pi);
 	}
@@ -1338,7 +1333,7 @@ void UI_DrawPlayer(float x, float y, float w, float h, playerInfo_t* pi, int tim
 	if (!UI_XrayPart(&head, pi, pi->xrayHead))
 	{
 		trap_R_AddRefEntityToScene(&head);
-		UI_AddOutlineEntity(&head, pi);
+		UI_AddOutlineEntity(&head, pi, &refdef);
 		UI_AddFrozenOverlay(&head, pi);
 		UI_AddShellEntity(&head, pi);
 	}

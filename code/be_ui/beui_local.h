@@ -73,7 +73,7 @@ typedef struct
 	const char* modelName;         /* "model/skin" given directly; wins over modelCvar */
 	const char* colorsCvar;        /* cg_*ModelColors */
 	const char* outlineColorCvar;  /* NULL: no outline */
-	int         outlineSize;       /* 0 off, 1 thin, 2 medium */
+	int         outlineSize;       /* 1 thin, otherwise medium */
 	qboolean    shadow;            /* shadow mark as cg_shadows / cg_altShadow would draw it */
 	const char* shadowColorCvar;   /* alt shadow color (enemy: cg_enemyAltShadowColor) */
 	qboolean    frozen;            /* frozen look: cg_freezeShader, frozenColorCvar */

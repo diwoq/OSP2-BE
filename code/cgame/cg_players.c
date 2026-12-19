@@ -56,7 +56,15 @@ static void CG_ForceNewClientInfo(clientInfo_t* old, clientInfo_t* new);
 static centity_t* lastOutlineCent;
 static int        lastOutlineFrame = -1;
 static qboolean outlineCachedDraw;
-static qhandle_t outlineCachedShader;
+static int outlineCachedSize;
+static qboolean outlineCachedEdge;
+
+#include "../qcommon/be_outline.h"
+
+void CG_RegisterOutlines(void)
+{
+	BE_RegisterOutlines();
+}
 static byte outlineCachedColorBytes[4];
 
 /* Player X-ray draw cache (CG_PlayerSpecXrayBegin / per body part) */
@@ -4947,9 +4955,7 @@ static void CG_PlayerSplash(centity_t* cent)
 /*
 ===============
 CG_PlayerOutlineBegin
-Compute outline state for this player (once per cent). Result is stored in file-scope cache;
-caller adds outline pass by setting ent->customShader, ent->shaderRGBA from cache and trap_R_AddRefEntityToScene(ent).
-Saves 2 function calls per player (was CG_PlayerOutline called 3x; now 1x Begin + inline add at 3 sites).
+Cache visibility, style and color once per player.
 ===============
 */
 static void CG_PlayerOutlineBegin(centity_t* cent, qboolean useOutline, qboolean useMarkTeammate, qboolean outlineIsEnemy)
@@ -4970,7 +4976,6 @@ static void CG_PlayerOutlineBegin(centity_t* cent, qboolean useOutline, qboolean
 	{
 		lastOutlineCent = cent;
 		outlineCachedDraw = qfalse;
-		outlineCachedShader = 0;
 		outlineCachedColorBytes[0] = 0;
 		outlineCachedColorBytes[1] = 0;
 		outlineCachedColorBytes[2] = 0;
@@ -4996,8 +5001,7 @@ static void CG_PlayerOutlineBegin(centity_t* cent, qboolean useOutline, qboolean
 			        !(cent->currentState.eFlags & EF_DEAD) &&
 			        !(cgs.osp.gameTypeFreeze && cent->currentState.weapon == WP_NONE && (cent->currentState.powerups & (1 << PW_BATTLESUIT))) &&
 			        !(cent->currentState.powerups & (1 << PW_INVIS)) &&
-			        ((cg_drawOutline.integer == 1 && outlineIsEnemy) || (cg_drawOutline.integer == 2 && !outlineIsEnemy) || (cg_drawOutline.integer == 3)) &&
-			        (outlineIsEnemy ? cg_enemyOutlineSize.integer : cg_teamOutlineSize.integer))
+			        (cg_drawOutline.integer & (outlineIsEnemy ? 1 : 2)))
 			{
 				outlineCachedDraw = qtrue;
 
@@ -5016,7 +5020,8 @@ static void CG_PlayerOutlineBegin(centity_t* cent, qboolean useOutline, qboolean
 				else
 					Vector4Copy(cg.beTeamOutlineColor, outlineColor);
 
-				outlineCachedShader = outlineIsEnemy ? cgs.media.outlineShader : cgs.media.teamOutlineShader;
+				outlineCachedSize = outlineIsEnemy ? cg_enemyOutlineSize.integer : cg_teamOutlineSize.integer;
+				outlineCachedEdge = outlineIsEnemy ? cg_enemyOutlineEdge.integer : cg_teamOutlineEdge.integer;
 				outlineCachedColorBytes[0] = (byte)(outlineColor[0] * 255);
 				outlineCachedColorBytes[1] = (byte)(outlineColor[1] * 255);
 				outlineCachedColorBytes[2] = (byte)(outlineColor[2] * 255);
@@ -5739,11 +5744,8 @@ void CG_Player(centity_t* cent)
 
 	CG_AddRefEntityWithPowerups(&legs, &cent->currentState, ci->team);
 	if (outlineCachedDraw)
-	{
-		legs.customShader = outlineCachedShader;
-		*(int*)legs.shaderRGBA = *(int*)outlineCachedColorBytes;
-		trap_R_AddRefEntityToScene(&legs);
-	}
+		BE_AddOutline(&legs, &cg.refdef, CG_TanHalfFov(cg.refdef.fov_y),
+		              outlineCachedSize, outlineCachedEdge, outlineCachedColorBytes);
 	if (xrayCachedDraw)
 		CG_PlayerSpecXrayAdd(&legs, xrayCachedLegsRGBA);
 
@@ -5786,11 +5788,8 @@ void CG_Player(centity_t* cent)
 
 	CG_AddRefEntityWithPowerups(&torso, &cent->currentState, ci->team);
 	if (outlineCachedDraw)
-	{
-		torso.customShader = outlineCachedShader;
-		*(int*)torso.shaderRGBA = *(int*)outlineCachedColorBytes;
-		trap_R_AddRefEntityToScene(&torso);
-	}
+		BE_AddOutline(&torso, &cg.refdef, CG_TanHalfFov(cg.refdef.fov_y),
+		              outlineCachedSize, outlineCachedEdge, outlineCachedColorBytes);
 	if (xrayCachedDraw)
 		CG_PlayerSpecXrayAdd(&torso, xrayCachedTorsoRGBA);
 
@@ -5837,11 +5836,8 @@ void CG_Player(centity_t* cent)
 	}
 	CG_AddRefEntityWithPowerups(&head, &cent->currentState, ci->team);
 	if (outlineCachedDraw)
-	{
-		head.customShader = outlineCachedShader;
-		*(int*)head.shaderRGBA = *(int*)outlineCachedColorBytes;
-		trap_R_AddRefEntityToScene(&head);
-	}
+		BE_AddOutline(&head, &cg.refdef, CG_TanHalfFov(cg.refdef.fov_y),
+		              outlineCachedSize, outlineCachedEdge, outlineCachedColorBytes);
 	if (xrayCachedDraw)
 		CG_PlayerSpecXrayAdd(&head, xrayCachedHeadRGBA);
 

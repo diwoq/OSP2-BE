@@ -164,14 +164,16 @@ void BEUI_PreviewDraw(beuiPreview_t* p, const beuiPreviewSpec_t* spec, float x, 
 
 	BEUI_PreviewModelColors(&p->pi, spec->colorsCvar ? spec->colorsCvar : "cg_playerModelColors");
 
-	/* outline: as cgame, outlineThin / outlineMedium by thickness */
+	/* outline: same adaptive widths as cgame */
 	p->pi.useOutline = qfalse;
-	if (spec->outlineColorCvar && spec->outlineSize > 0)
+	if (spec->outlineColorCvar)
 	{
 		BEUI_PreviewColorCvar(spec->outlineColorCvar, p->pi.outlineColor);
 		p->pi.outlineColor[3] = 1.0f;
-		p->pi.outlineShader = trap_R_RegisterShaderNoMip(spec->outlineSize >= 2 ? "outlineMedium" : "outlineThin");
-		p->pi.useOutline = p->pi.outlineShader ? qtrue : qfalse;
+		p->pi.outlineSize = spec->outlineSize;
+		p->pi.outlineEdge = trap_Cvar_VariableValue(!Q_stricmp(spec->outlineColorCvar, "cg_enemyOutlineColor")
+		                                          ? "cg_enemyOutlineEdge" : "cg_teamOutlineEdge") != 0;
+		p->pi.useOutline = qtrue;
 	}
 
 	/* shadow: off / static / on like cg_shadows; alt shadow shader and color like cgame */

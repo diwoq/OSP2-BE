@@ -555,7 +555,7 @@ static void BMD_Draw(void)
 		        ((int)trap_Cvar_VariableValue("cg_drawOutline") & bmd_outlineBit))
 		{
 			spec.outlineColorCvar = bmd_outlineColor;
-			spec.outlineSize = (int)trap_Cvar_VariableValue(bmd_outlineSize);
+			spec.outlineSize = trap_Cvar_VariableValue(bmd_outlineSize) == 1.0f ? 1 : 2;
 		}
 		BEUI_PreviewDraw(&bmd.preview, &spec, BEUI_ModelX(), BMD_MODEL_Y, BEUI_ModelW(), BMD_MODEL_H);
 		UIK_Text(BEUI_ModelX() + BEUI_ModelW() * 0.5f, BMD_MODEL_Y + 12.0f, bmd.modelOnly ? bmd.models[bmd.model].name : model,

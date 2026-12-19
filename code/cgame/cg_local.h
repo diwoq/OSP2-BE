@@ -1214,15 +1214,6 @@ typedef struct
 	qhandle_t   hboxShaderNew;
 	qhandle_t   hboxShaderNew_nocull;
 	qhandle_t   hboxShaderNew_cullback;
-	qhandle_t   outlineThinShader;
-	qhandle_t   outlineMediumShader;
-	qhandle_t   outlineWideShader;
-	qhandle_t   teamOutlineThinShader;
-	qhandle_t   teamOutlineMediumShader;
-	qhandle_t   teamOutlineWideShader;
-
-	qhandle_t   outlineShader;
-	qhandle_t   teamOutlineShader;
 
 	qhandle_t   redCubeModel;
 	qhandle_t   blueCubeModel;
@@ -2541,7 +2532,9 @@ extern vmCvar_t         cg_teamOutlineColor;
 extern vmCvar_t         cg_enemyOutlineColor;
 extern vmCvar_t         cg_enemyOutlineColorUnique;
 extern vmCvar_t         cg_enemyOutlineSize;
+extern vmCvar_t         cg_enemyOutlineEdge;
 extern vmCvar_t         cg_teamOutlineSize;
+extern vmCvar_t         cg_teamOutlineEdge;
 extern vmCvar_t         cg_underwaterFovWarp;
 extern vmCvar_t         cg_altBlood;
 extern vmCvar_t         cg_altBloodColor;
@@ -3617,6 +3610,7 @@ void CG_LoadScreenDone(void);
 void CG_PolyBatchFlush(void);
 polyVert_t* CG_PolyBatchAlloc(qhandle_t shader, int numVerts);
 void CG_ModelAnglesToAxis(const vec3_t angles, vec3_t axis[3]);
+void CG_RegisterOutlines(void);
 float CG_TanHalfFov(float fovDegrees);
 float CG_AdjustViewFov(float fov);
 void CG_LightningBolt(centity_t* cent, float* origin);
