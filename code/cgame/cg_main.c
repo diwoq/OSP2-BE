@@ -2585,9 +2585,7 @@ static void CG_RegisterGraphics(void)
 	CG_RegisterMedalAnimationShaders();
 
 	// superhud
-	cgs.media.obituariesGrenadeDirect = trap_R_RegisterShader("ObituariesGrenadeDirect");
-	cgs.media.obituariesRocketDirect = trap_R_RegisterShader("ObituariesRocketDirect");
-	cgs.media.obituariesBFGDirect = trap_R_RegisterShader("ObituariesBFGDirect");
+	cgs.media.obituariesDirectHit = trap_R_RegisterShader("ObituariesDirectHit");
 	cgs.media.obituariesDrowned = trap_R_RegisterShader("ObituariesDrowned");
 	cgs.media.obituariesMelted = trap_R_RegisterShader("ObituariesMelted");
 	cgs.media.obituariesLava = trap_R_RegisterShader("ObituariesLava");

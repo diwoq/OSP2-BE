@@ -273,76 +273,15 @@ ObituariesMelted {
     }
 }
 
-ObituariesRocketDirect {
+ObituariesDirectHit
+{
 	nopicmip
-    {
-        map icons/iconw_rocket.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
+	{
+		clampMap icons/obituaries/targetHit.tga
+		blendFunc blend
+		rgbGen exactVertex
 		alphaGen vertex
-    }
-    {
-        map icons/obituaries/targetHit.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
-}
-
-ObituariesGrenadeDirect {
-	nopicmip
-    {
-        map icons/iconw_grenade.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
-    {
-        map icons/obituaries/targetHit.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
-}
-
-ObituariesPlasmaDirect {
-	nopicmip
-    {
-        map icons/iconw_plasma.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
-    {
-        map icons/obituaries/targetHit.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
-}
-
-ObituariesBFGDirect {
-	nopicmip
-    {
-        map icons/iconw_BFG.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
-    {
-        map icons/obituaries/targetHit.tga
-        blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
-        depthWrite
-        rgbGen identity
-		alphaGen vertex
-    }
+	}
 }
 
 ObituariesDroppedEnvirosuit

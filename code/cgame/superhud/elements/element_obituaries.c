@@ -260,6 +260,31 @@ static void CG_SHUDObituaryBuildDroppedPowerups(shudElementObituaries_t* element
 	}
 }
 
+static void CG_SHUDObituaryDrawDirectHit(const superhudDrawContext_t* ctx)
+{
+	static const int offsets[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+	superhudCoord_t rect = ctx->coord;
+	vec4_t color = {0, 0, 0, 0};
+	qhandle_t shader = cgs.media.obituariesDirectHit;
+	int i;
+
+	if (!shader) return;
+
+	// Apply the one-pixel outline after scaling the HUD to screen coordinates.
+	CG_AdjustFrom640(&rect.named.x, &rect.named.y, &rect.named.w, &rect.named.h);
+	color[3] = ctx->color[3];
+	trap_R_SetColor(color);
+	for (i = 0; i < 4; i++)
+	{
+		trap_R_DrawStretchPic(rect.named.x + offsets[i][0], rect.named.y + offsets[i][1],
+		                      rect.named.w, rect.named.h, 0, 0, 1, 1, shader);
+	}
+	VectorCopy(colorWhite, color);
+	trap_R_SetColor(color);
+	trap_R_DrawStretchPic(rect.named.x, rect.named.y, rect.named.w, rect.named.h, 0, 0, 1, 1, shader);
+	trap_R_SetColor(NULL);
+}
+
 void CG_SHUDElementObituariesRoutine(void* context)
 {
 	shudElementObituaries_t* element = (shudElementObituaries_t*)context;
@@ -384,6 +409,10 @@ void CG_SHUDElementObituariesRoutine(void* context)
 		element->ctxMod.image = entry->runtime.iconShader;
 		element->ctxMod.coord.named.x = currentX + entry->runtime.spacing;
 		CG_SHUDDrawStretchPicCtx(&element->config, &element->ctxMod);
+		if (!entry->unfrozen && (entry->mod == MOD_ROCKET || entry->mod == MOD_GRENADE || entry->mod == MOD_BFG))
+		{
+			CG_SHUDObituaryDrawDirectHit(&element->ctxMod);
+		}
 		currentX += element->ctxMod.coord.named.w + entry->runtime.spacing * 2;
 	}
 	element->ctxTarget.text = entry->runtime.targetName;
@@ -575,11 +604,9 @@ static qhandle_t CG_SHUDObituaryGetModIcon(int mod, qboolean unfrozen)
 		case MOD_MACHINEGUN:
 			return cg_weapons[WP_MACHINEGUN].ammoIcon;
 		case MOD_GRENADE:
-			return cgs.media.obituariesGrenadeDirect;
 		case MOD_GRENADE_SPLASH:
 			return cg_weapons[WP_GRENADE_LAUNCHER].ammoIcon;
 		case MOD_ROCKET:
-			return cgs.media.obituariesRocketDirect;
 		case MOD_ROCKET_SPLASH:
 			return cg_weapons[WP_ROCKET_LAUNCHER].ammoIcon;
 		case MOD_PLASMA:
@@ -591,7 +618,6 @@ static qhandle_t CG_SHUDObituaryGetModIcon(int mod, qboolean unfrozen)
 		case MOD_LIGHTNING:
 			return cg_weapons[WP_LIGHTNING].ammoIcon;
 		case MOD_BFG:
-			return cgs.media.obituariesBFGDirect;
 		case MOD_BFG_SPLASH:
 			return cg_weapons[WP_BFG].ammoIcon;
 		case MOD_WATER:

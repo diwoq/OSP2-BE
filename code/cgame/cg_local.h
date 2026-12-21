@@ -1496,9 +1496,7 @@ typedef struct
 	qhandle_t   blender180Shader;
 
 	//superhud
-	qhandle_t   obituariesGrenadeDirect;
-	qhandle_t   obituariesRocketDirect;
-	qhandle_t   obituariesBFGDirect;
+	qhandle_t   obituariesDirectHit;
 	qhandle_t   obituariesDrowned;
 	qhandle_t   obituariesMelted;
 	qhandle_t   obituariesLava;
