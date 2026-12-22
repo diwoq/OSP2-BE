@@ -2259,6 +2259,26 @@ extern vmCvar_t           cg_crosshairAspectRatioFix;
 extern vmCvar_t           cg_crosshairHealth;
 extern vmCvar_t           cg_crosshairX;
 extern vmCvar_t           cg_crosshairY;
+extern vmCvar_t           ch_customCrosshairThickness;
+extern vmCvar_t           ch_customCrosshairLineAlpha;
+extern vmCvar_t           ch_customCrosshairGap;
+extern vmCvar_t           ch_customCrosshairLength;
+extern vmCvar_t           ch_customCrosshairDot;
+extern vmCvar_t           ch_customCrosshairDotSize;
+extern vmCvar_t           ch_customCrosshairDotAlpha;
+extern vmCvar_t           ch_customCrosshairOutline;
+extern vmCvar_t           ch_customCrosshairOutlineThickness;
+extern vmCvar_t           ch_customCrosshairOutlineAlpha;
+extern vmCvar_t           ch_customCrosshairOutlineRGB;
+extern vmCvar_t           ch_customCrosshairDotOutline;
+extern vmCvar_t           ch_customCrosshairDotOutlineThickness;
+extern vmCvar_t           ch_customCrosshairDotOutlineAlpha;
+extern vmCvar_t           ch_customCrosshairDotOutlineRGB;
+extern vmCvar_t           ch_customCrosshairUseRGB;
+extern vmCvar_t           ch_customCrosshairLineColor;
+extern vmCvar_t           ch_customCrosshairDotColor;
+extern vmCvar_t           ch_customCrosshairShape;
+extern vmCvar_t           ch_customCrosshair;
 extern vmCvar_t           cg_brassTime;
 extern vmCvar_t           cg_simpleItems;
 extern vmCvar_t           cg_addMarks;
@@ -4315,6 +4335,12 @@ float CG_OSPDrawPing(float y);
 //cg_osphud.c
 //
 void CG_DrawCrosshair(void);
+
+// cg_crosshair_px.c: the custom crosshair (ch_customCrosshair), drawn from rectangles
+void CG_CrosshairPxSelect(qboolean shown);
+qboolean CG_CrosshairPxSelected(void);
+qboolean CG_CrosshairPxDraw(const vec4_t color, float scale);
+qboolean CG_CrosshairEnabled(void);
 
 //
 // cg_osputil.c
