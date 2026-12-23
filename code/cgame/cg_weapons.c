@@ -2382,36 +2382,40 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 		// alternative trail (cg_lightningTrail), independent of cg_lightningImpact
 		CG_LGTrailUpdate(cent->currentState.number, &trace, colors);
 
-		if (trace.fraction < 1.0f && cg_lightningImpact.integer)
+		if (trace.fraction < 1.0f && cg_lightningImpact.integer && !(trace.surfaceFlags & SURF_NOIMPACT))
 		{
 			vec3_t angles;
-			vec3_t dir;
+			vec3_t delta;
 			float dist;
 
-			VectorSubtract(beam.oldorigin, beam.origin, dir);
-			dist = VectorNormalize(dir);
 			beam.reType = RT_MODEL;
 			beam.customShader = colors ? cgs.media.lightningImpactColorShader : 0;
 			beam.hModel = cgs.media.lightningExplosionModel;
-			VectorMA(trace.endpos, -16, dir, beam.origin);
+			/* Quake Live: offset along the trace, scaled by how the camera faces the beam */
+			VectorMA(trace.endpos, -16.0f * DotProduct(forward, cg.refdef.viewaxis[0]), forward, beam.origin);
 			angles[0] = rand() % 360;
 			angles[1] = rand() % 360;
 			angles[2] = rand() % 360;
 			AnglesToAxis(angles, beam.axis);
 
 			/* Quake Live: the crackle shrinks when the hit is closer than cg_lightningImpactCap */
-			if (cg_lightningImpactCap.integer > 0 && dist < cg_lightningImpactCap.integer)
+			if (cg_lightningImpactCap.integer > 0)
 			{
-				float scale = dist / (float)cg_lightningImpactCap.integer;
-
-				if (scale < 0.125f)
+				VectorSubtract(trace.endpos, muzzlePoint, delta);
+				dist = VectorLength(delta);
+				if (dist < cg_lightningImpactCap.integer)
 				{
-					scale = 0.125f;
+					float scale = dist / (float)cg_lightningImpactCap.integer;
+
+					if (scale < 0.125f)
+					{
+						scale = 0.125f;
+					}
+					beam.nonNormalizedAxes = qtrue;
+					VectorScale(beam.axis[0], scale, beam.axis[0]);
+					VectorScale(beam.axis[1], scale, beam.axis[1]);
+					VectorScale(beam.axis[2], scale, beam.axis[2]);
 				}
-				beam.nonNormalizedAxes = qtrue;
-				VectorScale(beam.axis[0], scale, beam.axis[0]);
-				VectorScale(beam.axis[1], scale, beam.axis[1]);
-				VectorScale(beam.axis[2], scale, beam.axis[2]);
 			}
 			trap_R_AddRefEntityToScene(&beam);
 		}

@@ -1258,3 +1258,6 @@ SuperHUD:
 
 21.12.2026 be v1.11d11
 * Improved direct-hit arrows in obituaries
+
+23.12.2026 be v1.11d12
+* LG Impact visual improvements
