@@ -284,6 +284,12 @@ static const char* SHE_Sample(int elem, char* buf, int size)
 		}
 		return buf;
 	}
+	if (!Q_stricmp(shm_elems[shd.elems[elem].info].name, "VoteMessageWorld"))
+	{
+		if (SHD_Get(elem, SHP_IMAGE, buf, size, &inh)) return "";
+		if (SHD_Get(elem, SHP_STYLE, buf, size, &inh) && atoi(buf) == 2)
+			return "Press ESC to vote (24s)";
+	}
 	return shm_elems[shd.elems[elem].info].sample;
 }
 

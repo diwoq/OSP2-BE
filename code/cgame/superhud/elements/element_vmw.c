@@ -6,6 +6,7 @@ typedef struct
 {
 	superhudConfig_t config;
 	superhudTextContext_t ctx;
+	superhudDrawContext_t drawCtx;
 } shudElementVMW_t;
 
 void* CG_SHUDElementVMWCreate(const superhudConfig_t* config)
@@ -14,8 +15,18 @@ void* CG_SHUDElementVMWCreate(const superhudConfig_t* config)
 
 	SHUD_ELEMENT_INIT(element, config);
 
-	CG_SHUDTextMakeContext(&element->config, &element->ctx);
-	CG_SHUDFillAndFrameForText(&element->config, &element->ctx);
+	if (config->image.isSet)
+	{
+		CG_SHUDDrawMakeContext(&element->config, &element->drawCtx);
+		element->drawCtx.image = trap_R_RegisterShader(config->image.value);
+		if (!element->drawCtx.image)
+			CG_Printf("^1VoteMessageWorld image %s is not found\n", config->image.value);
+	}
+	if (!config->image.isSet || config->text.isSet)
+	{
+		CG_SHUDTextMakeContext(&element->config, &element->ctx);
+		CG_SHUDFillAndFrameForText(&element->config, &element->ctx);
+	}
 
 	return element;
 }
@@ -36,13 +47,33 @@ void CG_SHUDElementVMWRoutine(void* context)
 		}
 	}
 
-	time = (30000 - (cg.time - cgs.voteTime)) / 1000;
-
-	if (time < 0)
+	if (element->config.image.isSet)
 	{
-		time = 0;
+		if (element->drawCtx.image)
+		{
+			CG_SHUDFill(&element->config);
+			CG_SHUDDrawStretchPicCtx(&element->config, &element->drawCtx);
+			CG_SHUDDrawBorder(&element->config);
+		}
+		if (!element->config.text.isSet) return;
 	}
-	element->ctx.text = va("VOTE(%i):%s yes(F1):%i no(F2):%i", time, &cgs.voteString, cgs.voteYes, cgs.voteNo);
+	if (element->config.text.isSet)
+	{
+		element->ctx.text = element->config.text.value;
+	}
+	else if (element->config.style.isSet && element->config.style.value == 2)
+	{
+		time = (VOTE_TIME - (cg.time - cgs.voteTime) + 999) / 1000;
+		if (time < 0) time = 0;
+		if (time > VOTE_TIME / 1000) time = VOTE_TIME / 1000;
+		element->ctx.text = va(CG_LoadScreenActive() ? "Press ESC to vote (%is)" : "Vote in progress (%is)", time);
+	}
+	else
+	{
+		time = (VOTE_TIME - (cg.time - cgs.voteTime)) / 1000;
+		if (time < 0) time = 0;
+		element->ctx.text = va("VOTE(%i):%s yes(F1):%i no(F2):%i", time, cgs.voteString, cgs.voteYes, cgs.voteNo);
+	}
 
 	CG_SHUDTextPrint(&element->config, &element->ctx);
 }
