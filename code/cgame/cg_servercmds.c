@@ -720,6 +720,8 @@ CG_ConfigStringModified
 */
 static void CG_ConfigStringApply(int num);
 
+static int voteEnd, voteChoice, voteOutcome;
+
 static void CG_ConfigStringModified(void)
 {
 	const int num = atoi(CG_Argv(1));
@@ -867,10 +869,19 @@ static void CG_ConfigStringApply(int num)
 			cgs.levelStartTime = atoi(str);
 			break;
 		case CS_VOTE_TIME:
-			cgs.voteTime = atoi(str);
+			/* Ruthless clears the remaining fields immediately after the clock.
+			   Save them even when the ESC screen is closed. */
+			if (cgs.voteTime && !atoi(str))
+			{
+				trap_Cvar_Set("ui_voteState", va("0 %i %i %i %i %i %s", voteChoice,
+				              trap_Milliseconds() + 10000, cgs.voteYes, cgs.voteNo, voteOutcome, cgs.voteString));
+				cgs.voteTime = 0;
+			}
+			else
+			{
+				CG_VoteClock(atoi(str), cg.time);
+			}
 			cgs.voteModified = qtrue;
-			/* end of the vote on the clock of the UI, for the CALL VOTE window */
-			trap_Cvar_Set("ui_voteEnd", va("%i", cgs.voteTime ? trap_Milliseconds() + VOTE_TIME - (cg.time - cgs.voteTime) : 0));
 			break;
 		case CS_VOTE_YES:
 			cgs.voteYes = atoi(str);
@@ -1194,7 +1205,7 @@ static void CG_MapRestart(void)
 	cg.intermissionStarted = qfalse;
 	cg.statsRequestSentInIntermission = qfalse;
 
-	cgs.voteTime = 0;
+	CG_VoteClock(0, cg.time);
 
 	cg.mapRestart = qtrue;
 
@@ -3089,15 +3100,75 @@ static void CG_RemapMyTeamAnnounce(const char* in, char* out, int outSize)
 	out[o] = '\0';
 }
 
-/*
-=================
-CG_ServerCommand
+/* Server counts do not identify our vote. Keep replies in command order,
+   including when several clicks are in flight. Silent servers retain the
+   last requested side. */
+static int votePending[32], voteHead, voteCount, voteAccepted;
 
-The string has been tokenized and can be retrieved with
-Cmd_Argc() / Cmd_Argv()
-=================
-*/
+void CG_VoteClock(int start, int now)
+{
+	cgs.voteTime = start;
+	voteHead = voteCount = voteAccepted = 0;
+	voteChoice = 0;
+	voteOutcome = 0;
+	voteEnd = start ? trap_Milliseconds() + VOTE_TIME - (now - start) : 0;
+	trap_Cvar_Set("ui_voteState", start ? va("%i 0", voteEnd) : "");
+}
 
+static void CG_SetVoteChoice(int side)
+{
+	if (!cgs.voteTime || side == voteChoice) return;
+	voteChoice = side;
+	trap_Cvar_Set("ui_voteState", va("%i %i", voteEnd, side));
+}
+
+void CG_MenuVote_f(void)
+{
+	const char* arg = CG_Argv(1);
+	int side;
+	if (!cgs.voteTime) return;
+	if (!Q_stricmp(arg, "yes")) side = 1;
+	else if (!Q_stricmp(arg, "no")) side = 2;
+	else return;
+	trap_SendClientCommand(side == 1 ? "vote yes" : "vote no");
+	if (voteCount == ARRAY_LEN(votePending))
+	{
+		voteHead = (voteHead + 1) % ARRAY_LEN(votePending);
+		voteCount--;
+	}
+	votePending[(voteHead + voteCount) % ARRAY_LEN(votePending)] = side;
+	voteCount++;
+	CG_SetVoteChoice(side);
+}
+
+static void CG_VoteReply(const char* text)
+{
+	/* Global announcements precede the clock reset on OSP, Meta and Ruthless.
+	   Match the start of the message only, never team votes or chat quotes. */
+	if (!cgs.voteTime) return;
+	while (Q_IsColorString(text)) text += 2;
+	if (!voteOutcome && !Q_stricmpn(text, "Vote ", 5))
+	{
+		const char* status = text + 5;
+		if (!Q_stricmpn(status, "passed", 6) &&
+		    (!status[6] || strchr(".!:\r\n", status[6])))
+			voteOutcome = 1;
+		else if (!Q_stricmpn(status, "failed", 6) &&
+		         (!status[6] || strchr(".!:\r\n", status[6]) || !Q_stricmpn(status + 6, " (requires ", 11)))
+			voteOutcome = -1;
+	}
+	if (!voteCount) return;
+	if (!Q_stricmp(text, "Vote cast.\n"))
+		voteAccepted = votePending[voteHead];
+	else if (Q_stricmp(text, "Vote already cast.\n") &&
+	         Q_stricmp(text, "Not allowed to vote as spectator.\n") &&
+	         Q_stricmp(text, "Not allowed to vote.\n") &&
+	         Q_stricmp(text, "No vote in progress.\n")) return;
+	voteHead = (voteHead + 1) % ARRAY_LEN(votePending);
+	if (!--voteCount) CG_SetVoteChoice(voteAccepted);
+}
+
+/* The string has been tokenized and can be retrieved with CG_Argv. */
 void CG_ServerCommand(void)
 {
 	const char* cmd;
@@ -3145,6 +3216,7 @@ void CG_ServerCommand(void)
 
 				Q_strncpyz(text, CG_Argv(1), sizeof(text));
 				CG_RemoveChatEscapeChar(text);
+				CG_VoteReply(text);
 
 				if ((ignoreMask & 1) && (had_pos = strstr(text, " had ")) != NULL)
 				{
@@ -3652,6 +3724,13 @@ void CG_ServerCommand(void)
 			break;
 
 		case 'v':
+			if (!Q_stricmp(cmd, "vresult"))
+			{
+				const char* result = CG_Argv(1);
+				if (cgs.voteTime && !strcmp(result, "p")) voteOutcome = 1;
+				if (cgs.voteTime && !strcmp(result, "f")) voteOutcome = -1;
+				return;
+			}
 			/* votelimits — CALL VOTE frag/timelimit templates from server */
 			if ( !Q_stricmp( cmd, "votelimits" ) )
 			{

@@ -223,6 +223,10 @@ void     BEUI_DrawTeamTaskWheelIcons(const uikRect_t* r);
 
 /* beui_vote.c: call a vote (in-game) */
 void     BEUI_OpenVote(void);
+void     BEUI_DrawActiveVote(qboolean opening);
+#define BEUI_INGAME_FADE_MS  250
+#define BEUI_INGAME_PANEL_ALPHA  0.6f
+#define BEUI_INGAME_FADE_DT  33
 qboolean BEUI_VoteSupported(void);
 
 /* beui_maps.c: list of maps (our own or given by the caller), sorted by name */

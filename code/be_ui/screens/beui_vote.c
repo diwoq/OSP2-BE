@@ -1417,12 +1417,278 @@ static qboolean BVO_Button(const char* label, const uikRect_t* r, qboolean enabl
 	return qfalse;
 }
 
-/* vote that is running: text, count, YES / NO */
+/* Active vote banner on the ESC screen. Keep compound commands intact. */
+static const char* BVO_Proposal(char* value)
+{
+	static const struct { const char* prefix; const char* title; } labels[] = {
+		{ "map ", "CHANGE MAP" }, { "Change map to: ", "CHANGE MAP" },
+		{ "kick ", "KICK PLAYER" }, { "clientkick ", "KICK CLIENT #" },
+		{ "referee ", "REFEREE" }, { "Change to MODE: ", "CHANGE MODE" },
+		{ "Change gametype to: ", "CHANGE GAMETYPE" }, { "Switch to ", "SWITCH TO" },
+		{ "g_gametype ", "CHANGE GAMETYPE" }, { "Respawn time: ", "RESPAWN TIME" },
+		{ "timelimit ", "TIME LIMIT" }, { "Change timelimit to: ", "TIME LIMIT" },
+		{ "fraglimit ", "FRAG LIMIT" }, { "Change fraglimit to: ", "FRAG LIMIT" },
+		{ "capturelimit ", "CAPTURE LIMIT" }, { "Change capturelimit to: ", "CAPTURE LIMIT" },
+		{ "roundlimit ", "ROUND LIMIT" }, { "Change roundlimit to: ", "ROUND LIMIT" },
+		{ "enable ", "ENABLE" }, { "allow ", "ALLOW" }, { "disable ", "DISABLE" },
+		{ "remove ", "REMOVE" }
+	};
+	int i, n, len;
+	/* Q_CleanStr removes high bytes as well as color codes. Preserve names. */
+	for (i = 0; value[i] && (unsigned char)value[i] < 128; i++) {}
+	if (value[i]) BG_StripColor(value);
+	else Q_CleanStr(value);
+	if (strchr(value, ';')) return "COMMANDS";
+	if (!Q_stricmp(value, "rotate") || !Q_stricmp(value, "Nextmap") || !Q_stricmp(value, "Next map?"))
+	{
+		strcpy(value, "Next map");
+		return "MAP";
+	}
+	if (!Q_stricmp(value, "map_restart") || !Q_stricmp(value, "Restart map?"))
+	{
+		strcpy(value, "Restart");
+		return "MAP";
+	}
+	if (!Q_stricmp(value, "Shuffle teams?"))
+	{
+		strcpy(value, "Shuffle");
+		return "TEAMS";
+	}
+	for (i = 0; i < ARRAY_LEN(labels); i++)
+	{
+		n = strlen(labels[i].prefix);
+		if (Q_stricmpn(value, labels[i].prefix, n) || !value[n]) continue;
+		if (!Q_stricmp(value, "g_gametype 3"))
+		{
+			strcpy(value, "Team Deathmatch");
+			return labels[i].title;
+		}
+		len = strlen(value + n);
+		memmove(value, value + n, len + 1);
+		if (len > 1 && value[len - 1] == '?') value[len - 1] = 0;
+		return labels[i].title;
+	}
+	return "";
+}
+
+/* Local copy: fading the banner must not affect other widgets. */
+static uikTheme_t bvo_bannerTheme;
+
+/* ui_voteState: end choice [resultUntil yes no outcome raw proposal].
+   Only split the numeric prefix. Names and compound commands may contain spaces. */
+static int BVO_StateNumber(const char** cursor)
+{
+	const char* p = *cursor;
+	const char* space = strchr(p, ' ');
+	*cursor = space ? space + 1 : "";
+	return atoi(p);
+}
+
+static void BVO_Choice(int side, float y, qboolean active, int choice)
+{
+	const char* label = side == 1 ? "YES" : "NO";
+	uikId_t id = UIK_Id(label);
+	uikRect_t r;
+	qboolean hot;
+	r.x = side == 1 ? 164 : 368;
+	r.y = y;
+	r.w = 108;
+	r.h = 27;
+	/* Leave keyboard navigation to the ESC list. */
+	if (active && UIK_Click(id, &r))
+	{
+		trap_Cmd_ExecuteText(EXEC_APPEND, side == 1 ? "be_menuVote yes\n" : "be_menuVote no\n");
+		trap_S_StartLocalSound(menu_in_sound, CHAN_LOCAL_SOUND);
+	}
+	hot = active && (UIK_IsHot(id) || UIK_IsActive(id));
+	UIK_RoundRect(UIK_RR_BUTTON, r.x, y, r.w, r.h, hot ? bvo_bannerTheme.buttonHotBg : bvo_bannerTheme.buttonBg, bvo_bannerTheme.accent);
+	if (choice == side)
+		UIK_RoundRect(UIK_RR_BUTTON, r.x - 1, y - 1, r.w + 2, r.h + 2, NULL, bvo_bannerTheme.highlight);
+	UIK_Text(r.x + r.w * 0.5f, y + 13.5f, label, UIK_TEXT_LARGE, active ? bvo_bannerTheme.text : bvo_bannerTheme.textDim, UIK_ALIGN_CENTER | UIK_VCENTER);
+}
+
+static void BVO_ProposalText(const char* title, const char* value, float y, int elapsed)
+{
+	int flags = UIK_ALIGN_CENTER | UIK_VCENTER;
+	uikTextSize_t size = UIK_TEXT_LARGE;
+	float w, offset;
+	float label = *title ? UIK_TextWidthDrawn(title, UIK_TEXT_NORMAL) + 8 : 0;
+	float room = 308 - label;
+	if (UIK_TextWidthDrawn(value, size) > room) size = UIK_TEXT_NORMAL;
+	w = UIK_TextWidthDrawn(value, size);
+	if (w <= room)
+	{
+		if (*title)
+			UIK_Text(320 - (label + w) * 0.5f, y, title, UIK_TEXT_NORMAL, bvo_bannerTheme.title, UIK_VCENTER);
+		UIK_Text(320 + label * 0.5f, y, value, size, bvo_bannerTheme.text, flags);
+		return;
+	}
+	if (*title) UIK_Text(166, y, title, UIK_TEXT_NORMAL, bvo_bannerTheme.title, UIK_VCENTER);
+	/* Pause at both ends of a long command without losing its suffix. */
+	offset = (elapsed % (2000 + (int)((w - room) * 25)) - 1000) * 0.04f;
+	if (offset < 0) offset = 0;
+	if (offset > w - room) offset = w - room;
+	UIK_PushClip(166 + label, y - 7, room, 14);
+	UIK_Text(166 + label - offset, y, value, size, bvo_bannerTheme.text, UIK_VCENTER);
+	UIK_PopClip();
+}
+
+void BEUI_DrawActiveVote(qboolean opening)
+{
+	static struct {
+		int start, frame, last, opened, yes, no, left, changed, resultUntil, outcome;
+		float open, slide, compact, fraction, from, target;
+		char raw[MAX_INFO_STRING], value[MAX_INFO_STRING];
+		const char* title;
+	} v;
+	vec4_t green = { 0.32f, 0.82f, 0.55f, 1 };
+	vec4_t red = { 0.95f, 0.40f, 0.40f, 1 };
+	int start = atoi(BVO_CS(CS_VOTE_TIME));
+	int now = trap_Milliseconds();
+	int dt = now - v.last;
+	char state[MAX_STRING_CHARS + 64];
+	const char* cursor = state;
+	int end, choice, until;
+	qboolean result;
+	int flags = UIK_ALIGN_CENTER | UIK_VCENTER;
+	const char* raw;
+	const char* clock;
+	float fade, t, target, y, height, bottom, split, controls;
+	qboolean resumed = opening || v.frame != uis.realtime - uis.frametime || dt < 0;
+	qboolean fresh = start && (resumed || start != v.start);
+
+	trap_Cvar_VariableStringBuffer("ui_voteState", state, sizeof(state));
+	end = BVO_StateNumber(&cursor);
+	choice = BVO_StateNumber(&cursor);
+	until = start ? 0 : BVO_StateNumber(&cursor);
+	result = until > now;
+
+	/* Only animate position if we witnessed the start on this screen. */
+	if (fresh || resumed)
+	{
+		memset(&v, 0, sizeof(v));
+		v.opened = now;
+		v.open = v.slide = (result || (resumed && start)) ? 1.0f : 0.0f;
+		dt = 0;
+	}
+	v.frame = uis.realtime;
+	v.start = start;
+	v.last = now;
+	if (dt > BEUI_INGAME_FADE_DT) dt = BEUI_INGAME_FADE_DT;
+	v.open += (start || result ? dt : -dt) / (float)BEUI_INGAME_FADE_MS;
+	if (v.open > 1) v.open = 1;
+	if (v.open <= 0) v.open = 0;
+	if (result && v.resultUntil != until)
+	{
+		v.resultUntil = until;
+		v.yes = BVO_StateNumber(&cursor);
+		v.no = BVO_StateNumber(&cursor);
+		v.outcome = BVO_StateNumber(&cursor);
+		v.compact = resumed || !v.open ? 1 : 0;
+		Q_strncpyz(v.value, cursor, sizeof(v.value));
+		v.title = BVO_Proposal(v.value);
+		v.left = 0;
+		v.slide = 1;
+	}
+	if (start)
+	{
+		v.slide = v.open;
+		raw = BVO_CS(CS_VOTE_STRING);
+		if (fresh || strcmp(raw, v.raw))
+		{
+			Q_strncpyz(v.raw, raw, sizeof(v.raw));
+			Q_strncpyz(v.value, raw, sizeof(v.value));
+			v.title = BVO_Proposal(v.value);
+		}
+		v.yes = atoi(BVO_CS(CS_VOTE_YES));
+		v.no = atoi(BVO_CS(CS_VOTE_NO));
+		if (v.yes < 0) v.yes = 0;
+		if (v.no < 0) v.no = 0;
+		v.left = (end - now + 999) / 1000;
+	}
+	fade = v.open * BEUI_InGameFade();
+	if (fade <= 0) return;
+	bvo_bannerTheme = uik_theme;
+	bvo_bannerTheme.buttonHotBg[3] *= fade;
+	bvo_bannerTheme.buttonBg[3] *= fade;
+	bvo_bannerTheme.accent[3] *= fade;
+	bvo_bannerTheme.highlight[3] *= fade;
+	bvo_bannerTheme.text[3] *= fade;
+	bvo_bannerTheme.textDim[3] *= fade;
+	bvo_bannerTheme.title[3] *= fade;
+	bvo_bannerTheme.panelBg[3] = BEUI_INGAME_PANEL_ALPHA * fade;
+	bvo_bannerTheme.panelBorder[3] *= fade;
+	bvo_bannerTheme.warning[3] *= fade;
+	green[3] = red[3] = fade;
+	/* Retarget from the currently displayed split, never queue transitions. */
+	target = (v.yes || v.no) ? v.yes / ((float)v.yes + v.no) : 0.5f;
+	if (v.changed == 0) v.from = v.target = target;
+	t = (now - v.changed) / 190.0f;
+	if (t > 1) t = 1;
+	v.fraction = v.from + (v.target - v.from) * t * (2 - t);
+	if (!v.changed || target != v.target)
+	{
+		v.changed = now;
+		v.from = v.fraction;
+		v.target = target;
+	}
+	/* Fade controls before collapsing the row. A reopened result is stationary. */
+	if (v.resultUntil && v.compact < 1)
+	{
+		v.compact += dt / 250.0f;
+		if (v.compact > 1) v.compact = 1;
+	}
+	t = v.compact * v.compact * (3 - 2 * v.compact);
+	height = 74 - 18 * t;
+	y = -height * (1 - v.slide) * (1 - v.slide);
+	bottom = y + height - 12;
+	UIK_RoundBlur(UIK_RR_PANEL, 152, y - 12, 336, height + 12, ui_menuBlur.value * 2, fade);
+	UIK_RoundRect(UIK_RR_PANEL, 152, y - 12, 336, height + 12, bvo_bannerTheme.panelBg, bvo_bannerTheme.panelBorder);
+	if (v.compact > 0)
+	{
+		vec4_t status;
+		const float* color = v.outcome > 0 ? green : v.outcome < 0 ? red : bvo_bannerTheme.text;
+		Vector4Copy(color, status);
+		status[3] *= t;
+		UIK_Text(320, y + 10, v.outcome > 0 ? "VOTE PASSED" : v.outcome < 0 ? "VOTE FAILED" : "VOTE ENDED",
+		         UIK_TEXT_NORMAL, status, flags);
+	}
+	BVO_ProposalText(v.title, v.value, y + 13 + 13 * t, now - v.opened);
+	controls = 1 - 3 * v.compact;
+	if (controls > 0)
+	{
+		bvo_bannerTheme.buttonHotBg[3] *= controls;
+		bvo_bannerTheme.buttonBg[3] *= controls;
+		bvo_bannerTheme.accent[3] *= controls;
+		bvo_bannerTheme.highlight[3] *= controls;
+		bvo_bannerTheme.text[3] *= controls;
+		bvo_bannerTheme.textDim[3] *= controls;
+		bvo_bannerTheme.warning[3] *= controls;
+		BVO_Choice(1, y + 24, start != 0, choice);
+		BVO_Choice(2, y + 24, start != 0, choice);
+		clock = v.left > 0 && v.left <= VOTE_TIME / 1000 ? va("%d:%02d", v.left / 60, v.left % 60) : "0:00";
+		UIK_Text(320, y + 37.5f, clock, UIK_TEXT_LARGE, v.left <= 5 ? bvo_bannerTheme.warning : bvo_bannerTheme.text, flags);
+	}
+	UIK_Text(175, bottom, va("%d", v.yes), UIK_TEXT_LARGE, green, flags);
+	UIK_Text(465, bottom, va("%d", v.no), UIK_TEXT_LARGE, red, flags);
+	split = 256 * v.fraction;
+	if (!v.yes && !v.no) UIK_FillRect(192, bottom - 2, 256, 4, bvo_bannerTheme.panelBorder);
+	else
+	{
+		if (split > 0) UIK_FillRect(192, bottom - 2, split, 4, green);
+		if (split < 256) UIK_FillRect(192 + split, bottom - 2, 256 - split, 4, red);
+	}
+}
+
 static void BVO_FooterRunning(void)
 {
 	uikRect_t r;
 	float     tx = BVO_IN_X + 2.0f;
-	int       left = ((int)trap_Cvar_VariableValue("ui_voteEnd") - trap_Milliseconds() + 999) / 1000;
+	char      state[32];
+	int       left;
+
+	trap_Cvar_VariableStringBuffer("ui_voteState", state, sizeof(state));
+	left = (atoi(state) - trap_Milliseconds() + 999) / 1000;
 
 	r.w = 70.0f;
 	r.h = 22.0f;
@@ -1430,14 +1696,14 @@ static void BVO_FooterRunning(void)
 	r.x = BVO_IN_X + BVO_IN_W - r.w;
 	if (UIK_Button("NO", &r, UIK_TEXT_LARGE))
 	{
-		trap_Cmd_ExecuteText(EXEC_APPEND, "cmd vote no\n");
+		trap_Cmd_ExecuteText(EXEC_APPEND, "be_menuVote no\n");
 		UI_ForceMenuOff();
 		return;
 	}
 	r.x -= r.w + 6.0f;
 	if (UIK_Button("YES", &r, UIK_TEXT_LARGE))
 	{
-		trap_Cmd_ExecuteText(EXEC_APPEND, "cmd vote yes\n");
+		trap_Cmd_ExecuteText(EXEC_APPEND, "be_menuVote yes\n");
 		UI_ForceMenuOff();
 		return;
 	}

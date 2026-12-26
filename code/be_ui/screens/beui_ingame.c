@@ -9,8 +9,6 @@ Items lead to the classic q3_ui screens until they are ported.
 #include "../beui_local.h"
 
 #define BEUI_INGAME_SPACING  29   /* many items: closer than in the main menu */
-#define BEUI_INGAME_FADE_MS  250  /* ESC: the menu and the shade under it fade in */
-#define BEUI_INGAME_FADE_DT  33   /* most one frame may advance the fade */
 
 /*
 The fade runs on real time, frame by frame: on a local server ESC pauses the
@@ -19,6 +17,7 @@ would eat the whole fade in one step. A long frame gives the fade at most
 BEUI_INGAME_FADE_DT, so it always plays through.
 */
 static qboolean beui_ingameFading;
+static qboolean beui_ingameFirstFrame;
 static int      beui_ingameFadeMs;
 static int      beui_ingameFadeLast;   /* trap_Milliseconds of the last frame; -1 - none yet */
 
@@ -272,6 +271,8 @@ static void BEUI_InGame_Draw(void)
 		return;
 	}
 	BEUI_ListDraw(&beui_ingameList);
+	BEUI_DrawActiveVote(beui_ingameFirstFrame);
+	beui_ingameFirstFrame = qfalse;
 }
 
 static qboolean BEUI_InGame_Key(int key, qboolean down)
@@ -295,6 +296,7 @@ void BEUI_OpenInGameMenu(void)
 	uis.cursorx = 319.0f;
 	uis.cursory = 80.0f;
 	beui_ingameFading = qtrue;
+	beui_ingameFirstFrame = qtrue;
 	beui_ingameFadeMs = 0;
 	beui_ingameFadeLast = -1;
 	UIK_PushScreen(&beui_ingameScreen, qtrue);

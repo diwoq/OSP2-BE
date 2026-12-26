@@ -2693,6 +2693,7 @@ static consoleCommand_t commands[] =
 	{ "hudprev", CG_OSPHUDprev_f },
 #endif
 	{ "addstr", CG_OSPAddStr_f },
+	{ "be_menuVote", CG_MenuVote_f },
 	{ "be_reloadBeinfo", CG_ReloadBeinfoColors },
 	{ "+vstr", CG_OSPVStrDown_f },
 	{ "-vstr", CG_OSPVStrUp_f },

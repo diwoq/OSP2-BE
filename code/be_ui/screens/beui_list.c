@@ -118,7 +118,7 @@ void BEUI_ListReset(beuiList_t* list)
 
 void BEUI_ListDraw(beuiList_t* list)
 {
-	vec4_t panelColor = { 0.0f, 0.0f, 0.0f, 0.6f };
+	vec4_t panelColor = { 0.0f, 0.0f, 0.0f, BEUI_INGAME_PANEL_ALPHA };
 	vec4_t border;
 	float  fade = list->fadeIn ? BEUI_InGameFade() : 1.0f;
 	int  i;

@@ -3736,6 +3736,8 @@ void CG_RoundStatsUp_f(void);
 #define CG_CHAT_COMMMON_ENABLED 1
 #define CG_CHAT_TEAM_ENABLED 2
 void CG_ExecuteNewServerCommands(int latestSequence);
+void CG_VoteClock(int start, int now);
+void CG_MenuVote_f(void);
 void CG_ApplyGameState(const gameState_t* old, const gameState_t* gs);
 void CG_ServerCommand(void);
 void CG_ParseServerinfo(void);

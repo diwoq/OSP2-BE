@@ -116,6 +116,15 @@ void CG_SetInitialSnapshot(snapshot_t* snap)
 
 	CG_ExecuteNewServerCommands(snap->serverCommandSequence);
 
+	/* A vote already in progress on connect has no initial cs notification. */
+	CG_VoteClock(atoi(CG_ConfigString(CS_VOTE_TIME)), snap->serverTime);
+	if (cgs.voteTime)
+	{
+		cgs.voteYes = atoi(CG_ConfigString(CS_VOTE_YES));
+		cgs.voteNo = atoi(CG_ConfigString(CS_VOTE_NO));
+		Q_strncpyz(cgs.voteString, CG_ConfigString(CS_VOTE_STRING), sizeof(cgs.voteString));
+	}
+
 	// set our local weapon selection pointer to
 	// what the server has indicated the current weapon is
 	CG_Respawn();
