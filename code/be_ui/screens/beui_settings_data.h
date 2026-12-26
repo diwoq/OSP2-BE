@@ -51,6 +51,7 @@ typedef enum
 #define BES_F_PALETTE     0x0400    /* BES_COLOR: the cvar keeps one palette code */
 #define BES_F_LIVE        0x1000    /* BES_COLOR: the picker writes the cvar while picking, Cancel restores it */
 #define BES_F_ENGCVAR     0x2000    /* shown only when the engine has the cvar (quake3e / ioq3 ones) */
+#define BES_F_CUSTOM       0x4000    /* a setting of the custom crosshair: drawn dim, takes no input, while ch_customCrosshair is 0 */
 
 typedef struct
 {

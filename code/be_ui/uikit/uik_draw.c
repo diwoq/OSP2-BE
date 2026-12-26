@@ -93,6 +93,28 @@ const float* UIK_ValueColor(const float* normal)
 	return uik_rowChanged ? uik_theme.changed : normal;
 }
 
+/* the color as the engine gets it now: a switched off widget draws with this part of the opacity */
+static const float* uik_DrawColor(const float* color)
+{
+	static vec4_t dim;
+	float alpha = UIK_DisabledAlpha();
+
+	if (alpha >= 1.0f)
+	{
+		return color;
+	}
+	if (color)
+	{
+		Vector4Copy(color, dim);
+	}
+	else
+	{
+		Vector4Set(dim, 1.0f, 1.0f, 1.0f, 1.0f);
+	}
+	dim[3] *= alpha;
+	return dim;
+}
+
 void UIK_FillRect(float x, float y, float w, float h, const vec4_t color)
 {
 	if (w <= 0.0f || h <= 0.0f)
@@ -100,7 +122,7 @@ void UIK_FillRect(float x, float y, float w, float h, const vec4_t color)
 		return;
 	}
 	UI_AdjustFrom640(&x, &y, &w, &h);
-	trap_R_SetColor(color);
+	trap_R_SetColor(uik_DrawColor(color));
 	UI_OSPDrawPic(x, y, w, h, 0, 0, 0, 0, uis.whiteShader);
 	trap_R_SetColor(NULL);
 }
@@ -344,7 +366,7 @@ void UIK_Text(float x, float y, const char* text, uikTextSize_t size, const vec4
 		dsFlags |= DS_SHADOW;
 	}
 
-	Vector4Copy(color, c);
+	Vector4Copy(uik_DrawColor(color), c);
 	if (flags & UIK_NAME)
 	{
 		ui_textEffectsMask = uik_NameEffectsMask();
@@ -399,7 +421,7 @@ void UIK_ImageST(qhandle_t shader, float x, float y, float w, float h, float s1,
 		return;
 	}
 	UI_AdjustFrom640(&x, &y, &w, &h);
-	trap_R_SetColor(NULL);
+	trap_R_SetColor(uik_DrawColor(NULL));
 	UI_OSPDrawPic(x, y, w, h, s1, t1, s2, t2, shader);
 }
 
@@ -411,7 +433,7 @@ void UIK_Image(qhandle_t shader, float x, float y, float w, float h, const float
 		return;
 	}
 	UI_AdjustFrom640(&x, &y, &w, &h);
-	trap_R_SetColor(color);
+	trap_R_SetColor(uik_DrawColor(color));
 	UI_OSPDrawPic(x, y, w, h, 0, 0, 1, 1, shader);
 	trap_R_SetColor(NULL);
 }
@@ -503,7 +525,7 @@ static void uik_RoundPiece(qhandle_t shader, float x, float y, float w, float h,
 		return;
 	}
 	UI_AdjustFrom640(&x, &y, &w, &h);
-	UI_DrawBlur(x, y, w, h, 0.0f, 0.0f, 1.0f, 1.0f, shader, uik_roundBlurRadius, col ? col[3] : 1.0f);
+	UI_DrawBlur(x, y, w, h, 0.0f, 0.0f, 1.0f, 1.0f, shader, uik_roundBlurRadius, UIK_DisabledAlpha() * (col ? col[3] : 1.0f));
 }
 
 static void uik_Round3H(const qhandle_t* s, float x, float y, float w, float h, float cap, const float* col)

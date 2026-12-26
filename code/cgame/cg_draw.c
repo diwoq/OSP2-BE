@@ -2906,7 +2906,7 @@ void CG_DrawCrosshairNames(void)
 	float*       color;
 	char*        name;
 
-	if (cg_drawCrosshair.integer == 0) return;
+	if (!CG_CrosshairEnabled()) return;
 	if (cg_drawCrosshairNames.integer == 0) return;
 	if (cg.renderingThirdPerson != 0) return;
 	if (global_viewlistFirstOption > 1) return;

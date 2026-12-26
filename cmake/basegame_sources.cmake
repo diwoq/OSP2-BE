@@ -140,6 +140,7 @@ set(CGAME_SOURCES
     ${SOURCE_DIR}/cgame/superhud/elements/element_centermessage.c
     ${SOURCE_DIR}/cgame/cg_chatfilter.c
     ${SOURCE_DIR}/cgame/cg_crosshair.c
+    ${SOURCE_DIR}/cgame/cg_crosshair_px.c
     ${SOURCE_DIR}/cgame/cg_be_util.c
     ${SOURCE_DIR}/cgame/cg_be_auth.c
     ${SOURCE_DIR}/cgame/cg_be_autologin.c
@@ -294,6 +295,7 @@ set(CGAME_HEADERS
     ${SOURCE_DIR}/be_ui/shared/be_msg.h
     ${SOURCE_DIR}/be_ui/shared/be_huff_table.h
     ${SOURCE_DIR}/be_ui/shared/be_demoscan.h
+    ${SOURCE_DIR}/be_ui/shared/be_crosshair_px.h
     ${SOURCE_DIR}/cgame/superhud/superhud_private.h
     ${SOURCE_DIR}/cgame/superhud/superhud.h
     ${SOURCE_DIR}/cgame/chatWindow/be_chatwindow_emoji.h
@@ -330,6 +332,7 @@ set(UI_HEADERS
     ${SOURCE_DIR}/be_ui/shared/be_msg.h
     ${SOURCE_DIR}/be_ui/shared/be_huff_table.h
     ${SOURCE_DIR}/be_ui/shared/be_demoscan.h
+    ${SOURCE_DIR}/be_ui/shared/be_crosshair_px.h
     ${SOURCE_DIR}/be_ui/uikit/uikit.h
 
     ${COMMON_HEADERS}

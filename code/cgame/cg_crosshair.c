@@ -64,6 +64,8 @@ static qhandle_t CG_CrosshairGetShader(void)
 		crosshair = cg_drawCrosshair.integer;
 	}
 
+	CG_CrosshairPxSelect(qtrue);     /* ch_customCrosshair 1: the custom crosshair instead of the selected one, whatever it is */
+
 	if (!crosshair)
 	{
 		return 0;
@@ -330,7 +332,7 @@ void CG_DrawCrosshair(void)
 
 	aspectFix = cg_crosshairAspectRatioFix.integer != 0;
 
-	if (ch_crosshairDecor.integer && (decorShader = CG_GetCrosshairDecorShader()))
+	if (ch_crosshairDecor.integer && !ch_customCrosshair.integer && (decorShader = CG_GetCrosshairDecorShader()))
 	{
 		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 		vec4_t decorColor = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -347,13 +349,23 @@ void CG_DrawCrosshair(void)
 		    w, h, 0, 0, 1, 1, decorShader);
 	}
 
-	if (cg_drawCrosshair.integer && (crosshairShader = CG_CrosshairGetShader()))
+	if (ch_customCrosshair.integer || cg_drawCrosshair.integer)
+	{
+		CG_CrosshairPxSelect(qfalse);     /* off until the shader of the crosshair says that it is not hidden */
+		crosshairShader = CG_CrosshairGetShader();
+	}
+	if (crosshairShader || CG_CrosshairPxSelected())
 	{
 		float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
 		vec4_t crosshairColor = {0.0f, 0.0f, 0.0f, 0.0f};
 
 		CG_CrosshairGetColor(crosshairColor);
 		CG_CrosshairGetSize(&w, &h);
+		if (CG_CrosshairPxDraw(crosshairColor, w))
+		{
+			trap_R_SetColor(0);
+			return;
+		}
 		x = (float)cg_crosshairX.integer;
 		y = (float)cg_crosshairY.integer;
 		CG_AdjustFrom640_Old(&x, &y, &w, &h, aspectFix);
