@@ -1635,7 +1635,7 @@ static void NeedCDKeyAction(qboolean result)
 UI_PublishGameKeys
 
 cgame can not read bindings, and in a killcam replay it has the keys: it gets here which keys hold
-+scores, +ttwheel, enterchat and enterchatteam, also inside a bind of several commands ("+scores; +shudkey2").
++scores, +ttwheel, enterchat, enterchatteam and +showchat, also inside a bind of several commands ("+scores; +shudkey2").
 =================
 */
 #define UI_GAMEKEYS_MAX 512
@@ -1693,6 +1693,9 @@ void UI_PublishGameKeys(void)
 	char wheel[128];
 	char chat[128];
 	char chatTeam[128];
+	char showchat[128];
+	char scrollUp[128];
+	char scrollDown[128];
 	char pass[128];
 	char voip[128];
 	int  key;
@@ -1703,6 +1706,9 @@ void UI_PublishGameKeys(void)
 	wheel[0] = '\0';
 	chat[0] = '\0';
 	chatTeam[0] = '\0';
+	showchat[0] = '\0';
+	scrollUp[0] = '\0';
+	scrollDown[0] = '\0';
 	for (key = 1; key < UI_GAMEKEYS_MAX; key++)
 	{
 		trap_Key_GetBindingBuf(key, binding, sizeof(binding));
@@ -1726,6 +1732,18 @@ void UI_PublishGameKeys(void)
 		{
 			Q_strcat(chatTeam, sizeof(chatTeam), va("%i ", key));
 		}
+		if (UI_BindingHas(binding, "+showchat"))
+		{
+			Q_strcat(showchat, sizeof(showchat), va("%i ", key));
+		}
+		if (UI_BindingHas(binding, "scrollchatup"))
+		{
+			Q_strcat(scrollUp, sizeof(scrollUp), va("%i ", key));
+		}
+		if (UI_BindingHas(binding, "scrollchatdown"))
+		{
+			Q_strcat(scrollDown, sizeof(scrollDown), va("%i ", key));
+		}
 		/* push to talk, pressed in the killcam */
 		if (UI_BindingHas(binding, "+voiprecord") && strlen(voip) + 5 < sizeof(voip))
 		{
@@ -1745,6 +1763,9 @@ void UI_PublishGameKeys(void)
 	trap_Cvar_Set("ui_keysTtwheel", wheel);
 	trap_Cvar_Set("ui_keysChat", chat);
 	trap_Cvar_Set("ui_keysChatTeam", chatTeam);
+	trap_Cvar_Set("ui_keysShowchat", showchat);
+	trap_Cvar_Set("ui_keysScrollchatup", scrollUp);
+	trap_Cvar_Set("ui_keysScrollchatdown", scrollDown);
 	trap_Cvar_Set("ui_keysKillcamBinds", pass);
 	trap_Cvar_Set("ui_keysVoip", voip);
 }

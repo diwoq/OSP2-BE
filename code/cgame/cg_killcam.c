@@ -126,6 +126,8 @@ static int  kc_fragTime;
 static qboolean kc_scoresHeld;
 /* push to talk pressed in the replay: its key, let go when the replay ends */
 static int kc_voipKey;
+/* +showchat held in the replay: its release has to close the history */
+static qboolean kc_showchatHeld;
 
 #define KC_RECORD(index) (&kc_records[(index) % KC_MAX_RECORDS])
 
@@ -507,6 +509,7 @@ static void CG_KillcamBegin(int serverTime)
 	cg_killcamState = CG_KILLCAM_REPLAY;
 	cg_killcamRingRead = qtrue;
 	kc_scoresHeld = qfalse;
+	kc_showchatHeld = qfalse;
 	cg.showScores = qfalse;
 	cg.showAccuracy = qfalse;
 	cg.time = cg.activeSnapshots[0].serverTime;
@@ -540,6 +543,16 @@ static void CG_KillcamEnd(int serverTime)
 	{
 		trap_SendConsoleCommand(va("-voiprecord %i\n", kc_voipKey));
 		kc_voipKey = 0;
+	}
+
+	/* held +showchat never gets its release from the bind: drop the history here */
+	if (kc_showchatHeld || CG_BEChat_IsShowChat())
+	{
+		const int saved = CG_KillcamLiveTimeEnter();
+
+		CG_BEChat_CloseHistoryView();
+		cg.time = saved;
+		kc_showchatHeld = qfalse;
 	}
 
 	if (!CG_BEChat_IsOpen())
@@ -1542,6 +1555,41 @@ void CG_KillcamKeyEvent(int key, qboolean down)
 			kc_scoresHeld = down;
 			CG_KillcamLiveLeave();
 		}
+		return;
+	}
+	if (CG_KillcamKeyBound(key, "+showchat", "ui_keysShowchat"))
+	{
+		const int saved = CG_KillcamLiveTimeEnter();
+
+		if (down)
+		{
+			CG_BEChat_ShowHistoryDown_f();
+			kc_showchatHeld = qtrue;
+		}
+		else
+		{
+			CG_BEChat_ShowHistoryUp_f();
+			kc_showchatHeld = qfalse;
+		}
+		cg.time = saved;
+		return;
+	}
+	if (CG_BEChat_IsShowChat() && down &&
+	        (key == K_MWHEELUP || CG_KillcamKeyBound(key, "scrollchatup", "ui_keysScrollchatup")))
+	{
+		const int saved = CG_KillcamLiveTimeEnter();
+
+		CG_BEChat_ScrollUp_f();
+		cg.time = saved;
+		return;
+	}
+	if (CG_BEChat_IsShowChat() && down &&
+	        (key == K_MWHEELDOWN || CG_KillcamKeyBound(key, "scrollchatdown", "ui_keysScrollchatdown")))
+	{
+		const int saved = CG_KillcamLiveTimeEnter();
+
+		CG_BEChat_ScrollDown_f();
+		cg.time = saved;
 		return;
 	}
 	if (CG_KillcamKeyBound(key, "+ttwheel", "ui_keysTtwheel"))

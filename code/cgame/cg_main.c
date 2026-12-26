@@ -3808,8 +3808,8 @@ void CG_EventHandling(int type)
 		CG_DemoPlayer_EscapeEvent();
 		return;
 	}
-	/* The engine took the key catcher back: Esc during a replay */
-	if (type == CGAME_EVENT_NONE && cg_killcamState == CG_KILLCAM_REPLAY && !CG_BEChat_IsOpen())
+	/* The engine took the key catcher back: Esc during a replay. History does not keep it. */
+	if (type == CGAME_EVENT_NONE && cg_killcamState == CG_KILLCAM_REPLAY && !CG_BEChat_IsEnterChat())
 	{
 		CG_KillcamSkip();
 	}
@@ -3825,7 +3825,9 @@ void CG_KeyEvent(int key, qboolean down)
 		CG_DemoPlayer_KeyEvent(key, down);
 		return;
 	}
-	if (cg_killcamState == CG_KILLCAM_REPLAY && !CG_BEChat_IsOpen())
+	/* History (+showchat) does not take the keys: its release has to reach the killcam.
+	   enterchat does: then the chat types. */
+	if (cg_killcamState == CG_KILLCAM_REPLAY && !CG_BEChat_IsEnterChat())
 	{
 		CG_KillcamKeyEvent(key, down);
 		return;
