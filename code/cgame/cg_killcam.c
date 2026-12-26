@@ -916,16 +916,118 @@ void CG_KillcamEyesPain(int health)
 
 qboolean cg_killcamOwnPlum;
 
+/* How many shots of a refire weapon fit into this snapshot. */
+static int CG_EyesShotsInSnap(int intervalMs, int fireMs)
+{
+	if (intervalMs <= fireMs || fireMs < 1)
+	{
+		return 1;
+	}
+	return (intervalMs + fireMs - 1) / fireMs;
+}
+
+/* Most one finishing snapshot can deal with this weapon: the same number a damage plum shows. */
+static int CG_EyesFinishCap(int weapon, const playerState_t* ps, const playerState_t* ops, int attackerPowerups)
+{
+	int   damage, interval, fire, pattern, pellets;
+	float quad;
+
+	interval = ps->commandTime - ops->commandTime;
+	if (interval < 1)
+	{
+		interval = 0;
+	}
+
+	switch (weapon)
+	{
+		case WP_GAUNTLET:
+			damage = 50;
+			break;
+		case WP_MACHINEGUN:
+			damage = cgs.hitscanDamageMg > 0 ? cgs.hitscanDamageMg : 7;
+			if (!cgs.hitscanPredictEnabled && cgs.gametype >= GT_TEAM)
+			{
+				damage = 5;
+			}
+			fire = 100;
+			damage *= CG_EyesShotsInSnap(interval, fire);
+			break;
+		case WP_SHOTGUN:
+			pattern = CG_ShotgunPatternType();
+			damage = cgs.hitscanDamageSg;
+			if (damage < 0)
+			{
+				damage = (pattern == SGP_QL) ? 5 : (pattern == SGP_VQ3) ? 10 : 6;
+			}
+			if (pattern == SGP_QL)
+			{
+				int outer = cgs.hitscanDamageSgOuter >= 0 ? cgs.hitscanDamageSgOuter : damage;
+
+				damage = 6 * damage + 14 * outer;
+			}
+			else
+			{
+				pellets = (pattern == SGP_VQ3) ? 11 : 16;
+				damage *= pellets;
+			}
+			break;
+		case WP_LIGHTNING:
+			damage = cgs.hitscanDamageLg > 0 ? cgs.hitscanDamageLg : 8;
+			fire = (cgs.osp.server_mode & OSP_SERVER_MODE_PROMODE) ? 66 : 50;
+			damage *= CG_EyesShotsInSnap(interval, fire);
+			break;
+		case WP_RAILGUN:
+			damage = cgs.hitscanDamageRg > 0 ? cgs.hitscanDamageRg : 100;
+			if (!CG_ConfigString(CS_OSP2BE_PREDICT)[0])
+			{
+				const int weapons = ops->stats[STAT_WEAPONS];
+				const int keep = (1 << WP_RAILGUN) | (1 << WP_GAUNTLET);
+
+				if ((weapons & (1 << WP_RAILGUN)) && !(weapons & ~keep))
+				{
+					damage = 400;
+				}
+			}
+			break;
+		case WP_PLASMAGUN:
+			damage = (cgs.osp.server_mode & OSP_SERVER_MODE_PROMODE) ? 15 : 20;
+			damage *= CG_EyesShotsInSnap(interval, 100);
+			break;
+		default:
+			damage = 100;
+			break;
+	}
+
+	quad = 1.0f;
+	if (attackerPowerups & (1 << PW_QUAD))
+	{
+		quad = cgs.hitscanQuadFactor > 0.0f ? cgs.hitscanQuadFactor : 3.0f;
+	}
+	damage = (int)(damage * quad);
+	if (ops->powerups[PW_BATTLESUIT] && damage > 0)
+	{
+		damage = ((cgs.osp.server_mode & OSP_SERVER_MODE_PROMODE) || cgs.gametype == GT_CA) ? damage / 4 : damage / 2;
+		if (damage < 1)
+		{
+			damage = 1;
+		}
+	}
+	return damage < 1 ? 1 : damage;
+}
+
 /* A replayed snapshot: the killer's hits on us, as he had them. Only ours are known: his playerstate and his
    damage plums never came to us. The damage is what our health and armor lost with him as the attacker
    (PERS_ATTACKER is set on every hit; the fall and the world are ENTITYNUM_WORLD).
    Not ps->damageEvent: the server counts it only with the pain sound, once in 700 ms, and not on the
    killing hit at all, so LG ticks and the killing rail were lost.
+   On the killing snapshot health can go below zero, and the pool then reads more than the shot dealt:
+   that number is cut to what the weapon can deal, as a damage plum would show it.
    Also a demo through a player's eyes: his hits on the recorder (cg_playerstate.c). */
 void CG_EyesHitsOnUs(int attacker, const playerState_t* ps, const playerState_t* ops)
 {
 	int    damage;
 	vec3_t org;
+	const entityState_t* killer;
 
 	if (attacker < 0 || ps->clientNum != ops->clientNum || ps->persistant[PERS_ATTACKER] != attacker || attacker == ps->clientNum)
 	{
@@ -942,11 +1044,18 @@ void CG_EyesHitsOnUs(int attacker, const playerState_t* ps, const playerState_t*
 		return;
 	}
 
+	killer = &cg_entities[attacker].currentState;
+	if (ps->stats[STAT_HEALTH] <= 0)
 	{
-		const entityState_t* killer = &cg_entities[attacker].currentState;
+		const int cap = CG_EyesFinishCap(killer->weapon, ps, ops, killer->powerups);
 
-		CG_PlayKillcamHitSound(killer->weapon, (killer->powerups & (1 << PW_HASTE)) ? qtrue : qfalse, damage);
+		if (damage > cap)
+		{
+			damage = cap;
+		}
 	}
+
+	CG_PlayKillcamHitSound(killer->weapon, (killer->powerups & (1 << PW_HASTE)) ? qtrue : qfalse, damage);
 
 	if (cg_damagePlums.integer & CG_DAMAGEPLUMS_ACTIVE)
 	{
