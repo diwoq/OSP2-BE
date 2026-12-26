@@ -288,8 +288,12 @@ execute { cg_fov 100; exec myconfig.cfg }
 - teamonly - видно в только в командных режимах
 - spectator - видно в режиме спектатора
 - dead - видно если игрок мертв
+- killcam - видно при просмотре killcam. Включено по умолчанию у fragmessage, followmessage, gametime, targetname, name_own, name_nme, player_name, attackername, rewardicons, rewardnumbers; убрать - !killcam
 - warmup - видно во время разминки (warmup)
 - promode - видно при CPM-физике (OSDF CPM, OSP Promode, CPMA Promode)
+- console - видно только при открытой консоли, !console - скрывать при открытой консоли
+- menu - видно только при открытом меню, !menu - скрывать при открытом меню (ESC)
+- newMenu - видно при включённом BE New Menu, !newMenu - при классическом меню
 - enterchat - видно когда открыт /enterchat
 - showchat - видно когда открыт +showchat (история чата)
 - printui - видно когда на экране есть активный PrintUI
@@ -388,6 +392,11 @@ execute { cg_fov 100; exec myconfig.cfg }
 - Style 1 - мигающий режим (элемент периодически скрывается/показывается).
 - Можно задать своё изображение через `image "image/shader path"`.
 - Можно задать текст через `text "text"`.
+
+## VoteMessageWorld
+
+- `style 2` — `Press ESC to vote (24s)` в BE New Menu, `Vote in progress (24s)` в классическом меню.
+- `text "Your text"` и `image "icons/your_icon.tga"` заменяют стандартную строку. Если заданы оба параметра, текст выводится поверх изображения.
 
 ## FlagStatus_OWN / FlagStatus_NME / FlagStatus_CARRY
 

@@ -52,10 +52,12 @@ ELEMENT { ELEMENT_COMMAND VALUE; ELEMENT_COMMAND VALUE; }
 | FlagStatus_OWN                | Статус флага своей команды.                                  |
 | FlagStatus_CARRY              | Иконка несомого флага (опц. своя через image).               |
 | FollowMessage                 | Сообщение "Following PlayerName".                            |
+| respawnmessage                | Показывает, когда после смерти можно возродиться нажатием кнопки атаки. |
 | FPS                           | Счетчик FPS.                                                 |
 | FragMessage                   | Сообщение о полученном фраге.                                |
 | Announcer                     | Слова диктора текстом: 4 последние фразы (cg_announcerText). direction B - новая снизу (по умолчанию), T - новая сверху. |
 | KillConfirm                   | Kill Confirm: "Kill confirmed" / "Kill returned".            |
+| centermessage                 | Выводит центральные сообщения сервера, например приветствие. |
 | GameTime                      | Игровое время.                                               |
 | ItemPickup                    | Название подобранного итема и игровое время.                 |
 | ItemPickupIcon                | Изображение подобранного итема.                              |
@@ -80,21 +82,22 @@ ELEMENT { ELEMENT_COMMAND VALUE; ELEMENT_COMMAND VALUE; }
 | Spectator_ItemSpawnsRed       | Таймеры респавна предметов красной стороны (спек).           |
 | Spectator_ItemSpawnsBlue      | Таймеры респавна предметов синей стороны (спек).             |
 | Spectator_ItemPickups1 - 8    | Лента подборов предметов (спек).                             |
-| StatusBar_ArmorBar            | Полоска брони.                                               |
-| StatusBar_ArmorCount          | Счетчик брони.                                               |
+| StatusBar_ArmorBar            | Полоска брони. |
+| StatusBar_ArmorCount          | Количество брони в единицах. |
 | StatusBar_ArmorIcon           | Иконка брони.                                                |
-| StatusBar_AmmoBar             | Полоска количество патронов.                                 |
+| StatusBar_AmmoBar             | Полоска боезапаса текущего оружия. |
 | StatusBar_AmmoCount           | Счетчик патронов.                                            |
 | StatusBar_AmmoIcon            | Иконка патронов.                                             |
-| StatusBar_HealthBar           | Полоска здоровья.                                            |
-| StatusBar_HealthCount         | Счетчик здоровья.                                            |
+| StatusBar_HealthBar           | Полоска здоровья. |
+| StatusBar_HealthCount         | Количество здоровья в единицах. |
 | StatusBar_HealthIcon          | Иконка здоровья.                                             |
 | TargetName                    | Имя игрока в прицеле.                                        |
 | TargetStatus                  | Здоровье/броня тиммейта под прицелом (текст).                |
-| TargetStatusBar               | Здоровье/броня тиммейта под прицелом (полоска).              |
+| TargetStatusBar               | Полоска здоровья и брони союзника под прицелом. |
 | TeamCount_NME                 | Количество живых игроков во вражеской команде (только фриз). |
 | TeamCount_OWN                 | Количество живых игроков в своей команде (только фриз).      |
 | Team1-Team16                  | Тимоверлей.                                                  |
+| teamRed1-8 / teamBlue1-8      | Показывает наблюдателю составы красной и синей команд отдельно. |
 | TeamTask1 - TeamTask8         | Строки тимтасков (командных задач).                          |
 | tempAcc_current               | Временная точность LG. Текущая                               |
 | tempAcc_icon                  | Иконка для временной точности LG                             |
@@ -114,7 +117,7 @@ ELEMENT { ELEMENT_COMMAND VALUE; ELEMENT_COMMAND VALUE; }
 | playerStats_DR                | Количество полученного урона                                 |
 | playerStats_DG_icon           | Иконка для количества нанесённого урона                      |
 | playerStats_DR_icon           | Иконка для количества полученного урона                      |
-| playerStats_damage_ratio      | Коэфициент урона                                             |
+| playerStats_damageRatio      | Коэффициент урона                                             |
 | player_name                   | Имя игрока                                                   |
 | recordingdemo                 | Индикатор записи демо (REC).                                 |
 | roundwarmup_text              | Текст разминки раунда                                        |
@@ -252,32 +255,47 @@ execute { cg_fov 100; exec myconfig.cfg }
 - Для выбора типа списка (левый/правый/горизонтальный) используется команда `TextAlign`.
 - Для изменения цвета выбранного оружия используйте `color2`
 
-### StatusBar_HealthBar StatusBar_ArmorBar StatusBar_AmmoBar TargetStatusBar
+### StatusBar_HealthBar
 
-- Doublebar - включить двойную полосу
-- Direction - Направление полосы
-- Image - Путь к изображению для полосы.
-- Image2 - Путь к изображению для второго слоя полосы.
-- AlignH / AlignV - выравнивание полоски по якорю `rect` (x/y).
+- `Style 1` меняет цвет в зависимости от здоровья.
+- `Style 2` накладывает полосы друг на друга. Цвета задают `color` и `color2`.
+- `Style 3` работает как второй стиль, но при низком здоровье учитывает порог `cg_healthLow`.
+- `Doublebar` включает двойную полосу. `Direction` задаёт направление заполнения.
+- `Image` и `Image2` задают текстуры двух слоёв. `AlignH` и `AlignV` выравнивают полосу относительно точки `x y` в `Rect`.
 
-Только для здоровья и брони: (StatusBar_HealthBar / StatusBar_ArmorBar)
-- Style 1 - цвет зависит от хп, 
-- Style 2 - обе полосы в одном месте, цвет задаётся через `color` и `color2`.
-- Style 3 - то же что и Style 2, но при достижении значения установленного в cg_healthLow - бары красятся в красный цвет.
+### StatusBar_HealthCount
 
-Только для патронов: (StatusBar_AmmoBar)
-- color2 - изменить цвет среднего значение боезапаса (дефолт - оранжевый)
-- weaponMaxValue - задать максимальное значение для определенных оружий. Формат: номер оружия значение номер оружия значение. По умолчанию для всех оружий 200. Пример: `weaponMaxValue 1 50 2 100` (оружие 1 - максимум 50, оружие 2 - максимум 100). У пилы (WP_GAUNTLET) нет патронов.
+- `Style 1` учитывает здоровье и броню. До `cg_healthLow` включительно используется цвет низкого здоровья, от `cg_healthMid` — `color2` (если задан), в остальных случаях — `color`.
+- `Style 2` ограничивает число значением 999. `Style 3` сочетает обе настройки.
 
- Только для полоски здоровья при наведени: (TargetStatusBar)
-- Style 1 - цвет зависит от HP/AP цели под прицелом.
-- Style 2 - color и color2.
-- Style 3 - то же что и Style 2, но при достижении значения установленного в cg_healthLow — цвет зависит от HP/AP цели (cg_healthColorLevels).
+### StatusBar_ArmorBar
 
-### StatusBar_HealthCount StatusBar_ArmorCount 
+- `Style 1` меняет цвет в зависимости от здоровья.
+- `Style 2` накладывает полосы друг на друга. Цвета задают `color` и `color2`.
+- `Style 3` работает как второй стиль, но при низком здоровье учитывает порог `cg_healthLow`.
+- `Doublebar` включает двойную полосу. `Direction` задаёт направление заполнения.
+- `Image` и `Image2` задают текстуры двух слоёв. `AlignH` и `AlignV` выравнивают полосу относительно точки `x y` в `Rect`.
 
-- Style 1 - цвет значений задаётся через `color` для > healthMid и `color2` для < healthMid
-- Style 2 - Ограничивает вывод значением 999
+### StatusBar_ArmorCount
+
+- `Style 1` учитывает здоровье и броню. До `cg_healthLow` включительно используется цвет низкого здоровья, от `cg_healthMid` — `color2` (если задан), в остальных случаях — `color`.
+- `Style 2` ограничивает число значением 999. `Style 3` сочетает обе настройки.
+
+### StatusBar_AmmoBar
+
+- `color` задаёт обычный цвет (по умолчанию белый), `color2` — цвет при нехватке патронов (красный).
+- `weaponMaxValue` задаёт максимум для каждого оружия парами «номер оружия, максимум». По умолчанию — 200. У Gauntlet нет боезапаса.
+- Пример: `weaponMaxValue 1 50 2 100`.
+- `Doublebar` включает двойную полосу. `Direction` задаёт направление заполнения.
+- `Image` и `Image2` задают текстуры двух слоёв. `AlignH` и `AlignV` выравнивают полосу относительно точки `x y` в `Rect`.
+
+### TargetStatusBar
+
+- `Style 1` подбирает цвет по здоровью и броне союзника.
+- `Style 2` использует `color` и `color2`.
+- `Style 3` при достижении порога `cg_healthLow` переключается на цвета `cg_healthColorLevels`.
+- `Doublebar` включает двойную полосу. `Direction` задаёт направление заполнения.
+- `Image` и `Image2` задают текстуры двух слоёв. `AlignH` и `AlignV` выравнивают полосу относительно точки `x y` в `Rect`.
 
 ### Score_Limit, Timelimit
 
@@ -285,9 +303,15 @@ execute { cg_fov 100; exec myconfig.cfg }
 
 ### VisFlags 
 
-`visflags` дополняют дефолты элемента из таблицы (не заменяют их). Префикс `!` снимает соответствующий дефолт и включает обратное условие видимости.
+Команда `visflags` дополняет стандартные условия видимости элемента. Префикс `!` меняет условие на противоположное.
 
-Варианты: 
+Чтобы задать несколько условий, перечислите флаги через пробел после `visflags`. В конце строки поставьте `;`.
+
+- `visflags teamonly key1show;` — элемент виден только в командном режиме, пока зажата клавиша, назначенная на `+shudkey1`.
+- `visflags machinegun rocket lightning;` — элемент виден, когда выбрано любое из трёх оружий: пулемёт, ракетница или молния.
+
+Доступные флаги
+
 - im - видно в режиме intermission
 - teamonly - видно в только в командных режимах
 - spectator - видно в режиме спектатора
@@ -295,6 +319,9 @@ execute { cg_fov 100; exec myconfig.cfg }
 - killcam - видно при просмотре killcam. Включено по умолчанию у fragmessage, followmessage, gametime, targetname, name_own, name_nme, player_name, attackername, rewardicons, rewardnumbers; убрать - !killcam
 - warmup - видно во время разминки (warmup)
 - promode - видно при CPM-физике (OSDF CPM, OSP Promode, CPMA Promode)
+- console - видно только при открытой консоли, !console - скрывать при открытой консоли
+- menu - видно только при открытом меню, !menu - скрывать при открытом меню (ESC)
+- newMenu - видно при включённом BE New Menu, !newMenu - при классическом меню
 - enterchat - видно когда открыт /enterchat
 - showchat - видно когда открыт +showchat (история чата)
 - printui - видно когда на экране есть активный PrintUI
@@ -328,13 +355,6 @@ execute { cg_fov 100; exec myconfig.cfg }
 - lowhp - показывать когда мало здоровья (cg_healthLow)
 - style1 - style4 - видно только при совпадении с cg_shudStyle (1-4). Не занимают биты остальных флагов.
 
-Можно указывать несколько вариантов через пробел:
-
-    visflags teamonly key1show;
-    visflags machinegun rocket lightning;
-
-Любой флаг из списка выше можно записать с префиксом `!` — для него применяется обратное условие видимости.
-
 ### Obituary1 - Obituary8
 
 - Styles - битмаска (по умолчанию 4+8 включено)
@@ -357,7 +377,7 @@ execute { cg_fov 100; exec myconfig.cfg }
 
 - Style 1 — Дробное число с одним знаком после запятой
 
-## PlayerStats_damage_ratio
+## playerStats_damageRatio
 
 - Битовая маска для `Style`
     1 - Выводит процент вместо коэфициента (Коэфициент * 100)
@@ -394,6 +414,11 @@ execute { cg_fov 100; exec myconfig.cfg }
 - Можно задать своё изображение через `image "image/shader path"`.
 - Можно задать текст через `text "text"`.
 
+## VoteMessageWorld
+
+- `style 2` — `Press ESC to vote (24s)` в BE New Menu, `Vote in progress (24s)` в классическом меню.
+- `text "Your text"` и `image "icons/your_icon.tga"` заменяют стандартную строку. Если заданы оба параметра, текст выводится поверх изображения.
+
 ## FlagStatus_OWN / FlagStatus_NME / FlagStatus_CARRY
 
 - `FlagStatus_OWN` / `FlagStatus_NME` — статус флага своей и вражеской команды (на базе, у игрока, брошен); вид иконки зависит от состояния.
@@ -428,9 +453,9 @@ execute { cg_fov 100; exec myconfig.cfg }
 - rect x y w h - аргумент w задаёт ширину области ника (style 0/1) или блока ника/полос (style 2); h — высота строки (у style 2 ещё размер квадрата)
 
 ## teamRed1-8 / teamBlue1-8
-- Как team1-8, но показывают красную и синюю команды отдельно — только когда вы в спектаторах.
-- Нужны team-режим, `cg_drawTeamOverlay` и сервер OSP2-BE.
-- Параметры (style, rect и т.д.) — как у team1-8.
+
+- Нужны командный режим, `cg_drawTeamOverlay` и сервер OSP2-BE.
+- Настройки `style` и `rect` работают так же, как у `team1-8`.
 
 ## roundwarmup_fight roundwarmup_text
 - Есть возможность задать свой текст через { text "Your text"; }
@@ -455,8 +480,10 @@ execute { cg_fov 100; exec myconfig.cfg }
 - `visflags showempty` — пустой bar при 0% (для `thaw_freezing_bar`).
 
 ## respawnmessage
-- Только на OSP2-BE. Не показывается в freeze. По умолчанию `visflags dead`.
-- Пока мёртв: таймер до респауна атакой и до принудительного (`Respawn in A (B)` и короткие варианты).
+
+- В сообщении `Respawn in 2s (5s)` первое число показывает, через сколько секунд можно возродиться вручную, второе — когда игра возродит вас автоматически.
+- `Respawn` означает, что уже можно нажать атаку. Работает на серверах OSP2-BE вне Freeze. По умолчанию действует `visflags dead`.
 
 ## centermessage
-- Rect (3 аргумент) — сколько символов в строке до переноса; при `0` — 40.
+
+- Третий параметр `Rect` задаёт число символов до переноса строки. При `0` строка вмещает 40 символов.
