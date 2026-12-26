@@ -911,6 +911,7 @@ static const sheVis_t she_vis[] =
 	{ "lowhp", "Low health", "Only", "Not" },
 	{ "teamonly", "Team games", "Only", "Not" },
 	{ "promode", "CPM physics", "Only", "Not" },
+	{ "newMenu", "BE New Menu", "Only", "Not" },
 	{ "demohide", "Demo", "Hidden", "Only" },
 	{ "killcam", "Kill cam", "Shown", "Hidden" },
 	{ "showempty", "Empty value", "Shown", "Hidden" },

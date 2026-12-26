@@ -382,6 +382,8 @@ typedef enum
 #define SE_PROMODE_STR "promode"
 #define SE_KILLCAM (1 << 7)
 #define SE_KILLCAM_STR "killcam"
+#define SE_NEW_MENU (1 << 8)
+#define SE_NEW_MENU_STR "newMenu"
 
 #define SE_SHUD_STYLE1 (1 << 0)
 #define SE_SHUD_STYLE1_STR "style1"

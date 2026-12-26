@@ -393,7 +393,10 @@ static void CG_SHUDFinalizeElementChain(superhudElement_t** head)
 			continue;
 		}
 
-		if (CG_SHUDStyleVisSkip(&el->config))
+		/* be_newMenu is latched, so filter once when loading the HUD. */
+		if (CG_SHUDStyleVisSkip(&el->config) ||
+		    ((el->vis.vflagsExt & SE_NEW_MENU) && !CG_LoadScreenActive()) ||
+		    ((el->vis.vflagsNegExt & SE_NEW_MENU) && CG_LoadScreenActive()))
 		{
 			superhudElement_t* drop;
 
