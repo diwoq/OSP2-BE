@@ -758,6 +758,12 @@ qboolean UIK_CvarSlider(const char* label, const char* cvar, float min, float ma
 	if (changed)
 	{
 		uik_SliderSet(cvar, v, flags);
+		/* Quake3e can ignore repeated VM writes to com_maxfps. Keep the
+		   normal menu override hook and retry a missed change next frame. */
+		if ((flags & UIK_CVF_FPS) && (int)trap_Cvar_VariableValue(cvar) != (int)(v + 0.5f))
+		{
+			trap_Cmd_ExecuteText(EXEC_APPEND, va("set com_maxfps %i\n", (int)(v + 0.5f)));
+		}
 	}
 	return changed;
 }
