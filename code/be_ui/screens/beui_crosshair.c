@@ -12,13 +12,7 @@ reactions of ch_crosshairAction / ch_crosshairDecorAction:
   8 color by damage: >75 *ActionColor, >50 High, >25 Mid, else Low
 cg_crosshairPulse: pulse on item pickup (200 ms, x2) instead of the hit pulse.
 
-With ch_customCrosshair the custom crosshair replaces the crosshair and its
-decoration for every weapon; it is drawn from rectangles (be_crosshair_px.h)
-the way cgame draws it in cg_crosshair_px.c: shape (lines, circle, square by
-ch_customCrosshairShape, the last two turned by 45 degrees with
-ch_crosshair45), thickness and gap of its lines, its size (cg_crosshairSize),
-the center dot and the outline; the pulse scales the gap, the size and the
-dot. The lines have the color and the transparency of the crosshair.
+Preview custom geometry in memory. Only cgame writes the final masks.
 
 cg_crosshairHealth: the crosshair takes the health color and ignores its own
 colors and hit colors, like CG_CrosshairGetColor; the HP stepper picks the
@@ -36,6 +30,7 @@ Not simulated: distance auto scale (needs a target).
 
 #include "../beui_local.h"
 #include "../shared/be_crosshair_px.h"
+#include "../shared/be_crosshair_preset.h"
 
 #define BXH_DECOR_PULSE   1
 #define BXH_DECOR_SHOW    2
@@ -307,13 +302,10 @@ static qboolean BXH_IsPixel(void)
 	return BXH_Int("ch_customCrosshair") != 0;
 }
 
-/* The custom crosshair drawn from rectangles instead of the sprite. size is
-   the crosshair size after the pulse (cg_crosshairSize): it is the size of the
-   crosshair, the pulse reaches the gap and the dot, the thickness stays. One
-   unit is a pixel of a 1920 pixels wide screen. */
+/* Scale the whole mask, including line thickness, around the preview centre. */
 static void BXH_DrawPixel(float cx, float cy, float size, const vec4_t color)
 {
-	static beXhairGeom_t geom;
+	static beXhairGeom_t bxGeom;
 	beXhairStyle_t style;
 	const float* lineColor;
 	const float* dotColor;
@@ -344,11 +336,11 @@ static void BXH_DrawPixel(float cx, float cy, float size, const vec4_t color)
 	}
 	style.thickness = BXH_Value("ch_customCrosshairThickness");
 	style.dot = BXH_Int("ch_customCrosshairDot");
-	style.dotSize = BXH_Value("ch_customCrosshairDotSize") * pulse;
+	style.dotSize = BXH_Value("ch_customCrosshairDotSize");
 	style.shape = BE_XhairShape(BXH_Int("ch_customCrosshairShape"), BXH_Int("ch_crosshair45"));
 	style.turn = BXH_Int("ch_crosshair45");
 	/* as cgame: the gap in percent of the size, the lines run from it out to the size */
-	BE_XhairGapShare(&style, size, BXH_Value("ch_customCrosshairGap"));
+	BE_XhairGapShare(&style, base, BXH_Value("ch_customCrosshairGap"));
 	style.outline = BXH_Int("ch_customCrosshairOutline") ? BXH_Value("ch_customCrosshairOutlineThickness") : 0.0f;
 	style.dotOutline = BXH_Int("ch_customCrosshairDotOutline") ? BXH_Value("ch_customCrosshairDotOutlineThickness") : 0.0f;
 
@@ -381,11 +373,12 @@ static void BXH_DrawPixel(float cx, float cy, float size, const vec4_t color)
 	/* cx, cy are menu units; the crosshair is built and drawn in pixels, clipped like every menu quad */
 	px = cx * uis.scale + uis.biasX;
 	py = cy * uis.scale + uis.biasY;
-	BE_XhairBuild(&style, uis.glconfig.vidWidth / BE_XHAIR_REFERENCE, px, py, &geom);
+	BE_XhairBuild(&style, 1.0f, 0, 0, &bxGeom);
+	pulse *= uis.glconfig.vidWidth / BE_XHAIR_REFERENCE;
 
 	for (pass = 0; pass < BE_XHAIR_PASSES; pass++)
 	{
-		if (!geom.count[pass])
+		if (!bxGeom.count[pass])
 		{
 			continue;
 		}
@@ -418,11 +411,11 @@ static void BXH_DrawPixel(float cx, float cy, float size, const vec4_t color)
 		}
 		c[3] = passAlpha;
 		trap_R_SetColor(c);
-		for (i = 0; i < geom.count[pass]; i++)
+		for (i = 0; i < bxGeom.count[pass]; i++)
 		{
-			const float* r = geom.rect[pass][i];
-
-			UI_OSPDrawPic(r[0], r[1], r[2], r[3], 0.0f, 0.0f, 0.0f, 0.0f, uis.whiteShader);
+			const float* r = bxGeom.rect[pass][i];
+			UI_OSPDrawPic(px + r[0] * pulse, py + r[1] * pulse, r[2] * pulse, r[3] * pulse,
+			     0, 0, 0, 0, uis.whiteShader);
 		}
 	}
 	trap_R_SetColor(NULL);
@@ -547,6 +540,157 @@ static void BXH_WeaponButton(int index, const uikRect_t* r)
 		bxh_weapon = index;
 }
 
+#define BXH_SELECTION "ui_crosshairPreset"
+static char bxhFiles[16384];
+static const char* bxhNames[256];
+static int bxhCount;
+
+static void BXH_ListPresets(void)
+{
+	char* file = bxhFiles;
+	int i, j, len;
+	int n = trap_FS_GetFileList(BXH_DIR, ".cfg", bxhFiles, sizeof(bxhFiles));
+	bxhCount = 0;
+	for (i = 0; i < n && bxhCount < ARRAY_LEN(bxhNames); i++, file += len + 1)
+	{
+		len = strlen(file);
+		if (len < 5 || Q_stricmp(file + len - 4, ".cfg")) continue;
+		file[len - 4] = 0;
+		if (!BXH_ValidName(file)) continue;
+		for (j = bxhCount; j > 0 && Q_stricmp(bxhNames[j-1], file) > 0; j--)
+			bxhNames[j] = bxhNames[j-1];
+		bxhNames[j] = file;
+		bxhCount++;
+	}
+}
+
+static int BXH_ReadPreset(const char* name, char* data)
+{
+	fileHandle_t f;
+	int len;
+	if (!BXH_ValidName(name)) return 0;
+	len = trap_FS_FOpenFile(va(BXH_DIR "/%s.cfg", name), &f, FS_READ);
+	if (!f) return 0;
+	if (data && len > 0 && len < BXH_BYTES)
+	{
+		trap_FS_Read(data, len, f);
+		data[len] = 0;
+	}
+	trap_FS_FCloseFile(f);
+	return !data || (len > 0 && len < BXH_BYTES && strlen(data) == len);
+}
+
+static const char* BXH_SavePreset(char* name, int overwrite)
+{
+	static char data[BXH_BYTES], check[BXH_BYTES], copy[BXH_BYTES];
+	char* current[ARRAY_LEN(bxhFields)];
+	fileHandle_t f;
+	int i;
+	if (!BXH_EncodePreset(data)) return "Invalid settings";
+	Q_strncpyz(copy, data, sizeof(copy));
+	if (!BXH_ParsePreset(copy, current)) return "Invalid settings";
+	BXH_ListPresets();
+	for (i = 0; i < bxhCount; i++)
+	{
+		if (BXH_ReadPreset(bxhNames[i], check) && BXH_SamePreset(current, check))
+		{
+			trap_Cvar_Set(BXH_SELECTION, bxhNames[i]);
+			return "Already saved";
+		}
+	}
+	if (!name[0])
+	{
+		for (i = 1; i <= ARRAY_LEN(bxhNames); i++)
+		{
+			Com_sprintf(name, BXH_NAME, "crosshair%d", i);
+			if (!BXH_ReadPreset(name, NULL)) break;
+		}
+		if (i > ARRAY_LEN(bxhNames)) return "List full";
+	}
+	if (!BXH_ValidName(name)) return "Use A-Z 0-9 _ -";
+	if (!overwrite && BXH_ReadPreset(name, NULL)) return NULL;
+	trap_FS_FOpenFile(va(BXH_DIR "/%s.cfg", name), &f, FS_WRITE);
+	if (!f) return "Save failed";
+	trap_FS_Write(data, strlen(data), f);
+	trap_FS_FCloseFile(f);
+	if (!BXH_ReadPreset(name, check) || strcmp(data, check)) return "Save failed";
+	BXH_ListPresets();
+	trap_Cvar_Set(BXH_SELECTION, name);
+	name[0] = 0;
+	return "Saved";
+}
+
+static void BXH_Presets(uikRect_t r)
+{
+	static char name[BXH_NAME], data[BXH_BYTES];
+	static const char* status = "";
+	static int confirm;
+	char selected[MAX_CVAR_VALUE_STRING];
+	float width = r.w;
+
+	r.w = width - 49;
+	if (bxhCount && UIK_CvarDropdown(BXH_SELECTION, bxhNames, bxhNames, bxhCount, &r))
+	{
+		trap_Cvar_VariableStringBuffer(BXH_SELECTION, selected, sizeof(selected));
+		confirm = 0;
+		if (BXH_ReadPreset(selected, data) && BXH_DecodePreset(data))
+		{
+			status = "Loaded";
+			name[0] = 0;
+		}
+		else status = "Invalid preset";
+	}
+	if (!bxhCount)
+		UIK_Text(r.x, r.y + r.h * 0.5f, "No presets", UIK_TEXT_SMALL, uik_theme.textDim, UIK_VCENTER);
+	r.x += width - 47;
+	r.w = 47;
+	if (UIK_ChipRect("RESCAN", 0, qfalse, &r))
+	{
+		confirm = 0;
+		BXH_ListPresets();
+		status = "";
+	}
+	r.x -= width - 47;
+	r.w = width;
+	r.y += r.h + 2;
+	if (UIK_TextField("presetName", name, sizeof(name), &r, "Preset name"))
+	{
+		confirm = 0;
+		status = "";
+	}
+	r.y += r.h + 2;
+	r.w = (width - 2) * 0.5f;
+	if (UIK_ChipRect(confirm ? "YES" : "SAVE", 0, qfalse, &r))
+	{
+		status = BXH_SavePreset(name, confirm);
+		confirm = status == NULL;
+		if (confirm) status = "Overwrite?";
+	}
+	r.x += r.w + 2;
+	if (UIK_ChipRect(confirm ? "NO" : "PASTE", 0, qfalse, &r))
+	{
+		if (confirm)
+		{
+			confirm = 0;
+			status = "Cancelled";
+		}
+		else
+		{
+			data[0] = 0;
+			trap_GetClipboardData(data, sizeof(data));
+			if (!data[0]) status = "Clipboard empty";
+			else if (strlen(data) >= sizeof(data) - 1 || !BXH_DecodePreset(data))
+				status = "Invalid preset";
+			else
+			{
+				trap_Cvar_Set(BXH_SELECTION, "");
+				status = "Pasted";
+			}
+		}
+	}
+	UIK_Text(r.x - r.w - 2, r.y + r.h * 1.5f + 2, status, UIK_TEXT_SMALL, uik_theme.textDim, UIK_VCENTER);
+}
+
 qboolean BEUI_DrawCrosshairPreview(const uikRect_t* r, qboolean pinned)
 {
 	static const char* const hits[] = { "H", "M", "L" };
@@ -554,6 +698,7 @@ qboolean BEUI_DrawCrosshairPreview(const uikRect_t* r, qboolean pinned)
 	uikRect_t box;
 	uikRect_t b;
 	qboolean pinClicked;
+	static qboolean presets;
 	float left = r->x + 6.0f;
 	float width = r->w - 12.0f;
 	float panel = Com_Clamp(108.0f, 160.0f, width * 0.26f);
@@ -571,13 +716,28 @@ qboolean BEUI_DrawCrosshairPreview(const uikRect_t* r, qboolean pinned)
 	b.y = box.y;
 	b.w = panel;
 	b.h = (box.h - 6.0f) / 4.0f;
-	BXH_WeaponButton(0, &b);
-	b.w = cell;
-	for (i = 1; i < (int)ARRAY_LEN(bxh_weapons); i++)
+	if (presets)
+		BXH_Presets(b);
+	else
 	{
-		b.x = left + ((i - 1) % 3) * (cell + 2.0f);
-		b.y = box.y + (1 + (i - 1) / 3) * (b.h + 2.0f);
-		BXH_WeaponButton(i, &b);
+		BXH_WeaponButton(0, &b);
+		b.w = cell;
+		for (i = 1; i < (int)ARRAY_LEN(bxh_weapons); i++)
+		{
+			b.x = left + ((i - 1) % 3) * (cell + 2.0f);
+			b.y = box.y + (1 + (i - 1) / 3) * (b.h + 2.0f);
+			BXH_WeaponButton(i, &b);
+		}
+	}
+
+	b.x = right;
+	b.w = panel - 43.0f;
+	b.y = box.y;
+	b.h = 15.0f;
+	if (UIK_ChipRect("PRESETS", 0, presets, &b))
+	{
+		presets = !presets;
+		if (presets) BXH_ListPresets();
 	}
 
 	b.w = 40.0f;

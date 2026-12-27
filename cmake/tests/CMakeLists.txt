@@ -30,6 +30,7 @@ set(SOURCES_TESTS
     ${SOURCE_DIR}/tests/test_be_crosshair_px.cxx
     ${SOURCE_DIR}/tests/test_be_crosshair_frame.cxx
     ${SOURCE_DIR}/tests/test_be_crosshair_gap.cxx
+    ${SOURCE_DIR}/tests/test_be_crosshair_cache.cxx
     ${SOURCE_DIR}/tests/test_cg_killcam_ring.cxx
     ${SOURCE_DIR}/tests/test_cg_osputil_colorparser.cxx
     ${SOURCE_DIR}/tests/test_cg_playerscolors.cxx
