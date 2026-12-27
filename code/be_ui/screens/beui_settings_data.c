@@ -1235,7 +1235,7 @@ const beuiSetting_t beui_settings[] =
 	BES_CMB("Resolution", "r_mode", mode_values, mode_names, UIK_CVF_LATCH),
 	BES_CHK("Fullscreen", "r_fullscreen", UIK_CVF_LATCH),
 	BES_CHK("Vertical sync", "r_swapinterval", 0),
-	BES_SLD("Max FPS", "com_maxfps", 30.0f, 1000.0f, 1.0f, UIK_CVF_INT),
+	BES_SLD("Max FPS", "com_maxfps", 30.0f, 1000.0f, 1.0f, UIK_CVF_INT | UIK_CVF_FPS),
 	BES_SLD("Brightness", "r_gamma", 0.5f, 2.0f, 0.05f, 0),
 	BES_CMB("Color depth", "r_colorbits", bits_values, bits_names, UIK_CVF_LATCH | BES_F_ADV),
 	BES_GRP("Quality"),

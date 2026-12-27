@@ -510,6 +510,31 @@ qboolean UIK_CvarCheckbox(const char* label, const char* cvar, const char* offVa
 
 #define USL_KNOB_R 5.0f
 
+static const int uik_fpsStops[] = {
+	30, 60, 75, 85, 100, 120, 125, 144, 165, 200, 240, 250, 300, 333, 360, 500, 1000
+};
+
+/* Interpolate manually entered caps between adjacent stops. */
+static float uik_FpsFraction(float value)
+{
+	int i;
+	int last = ARRAY_LEN(uik_fpsStops) - 1;
+
+	if (value <= uik_fpsStops[0])
+	{
+		return 0.0f;
+	}
+	for (i = 1; i <= last; i++)
+	{
+		if (value <= uik_fpsStops[i])
+		{
+			float part = (value - uik_fpsStops[i - 1]) / (uik_fpsStops[i] - uik_fpsStops[i - 1]);
+			return (i - 1 + part) / last;
+		}
+	}
+	return 1.0f;
+}
+
 /* the value box of one slider may be edited at a time */
 static uikId_t uik_sliderEditId;
 static char    uik_sliderEditBuf[32];
@@ -559,6 +584,7 @@ static qboolean uik_SliderRow(const char* label, uikId_t id, float value, float 
 	int          delta;
 	float        valueMultiplier;
 	float        unprettiedValue;
+	qboolean     pressed;
 	const char*  alias;
 	const char*  units;
 
@@ -604,17 +630,21 @@ static qboolean uik_SliderRow(const char* label, uikId_t id, float value, float 
 	track.y = r->y;
 	track.h = r->h;
 
-	UIK_Press(id, &track, 0);
+	pressed = UIK_Press(id, &track, 0);
 	UIK_Hover(id, r);
 	hot = UIK_NavItem(id, r) || UIK_IsHot(id) || UIK_IsActive(id);
 
-	if (UIK_IsActive(id) && UIK_MouseDown(0) && track.w > 4.0f * USL_KNOB_R)
+	if ((pressed || (UIK_IsActive(id) && UIK_MouseDown(0))) && track.w > 4.0f * USL_KNOB_R)
 	{
 		float v;
 
 		frac = uik_Clamp((UIK_MouseX() - track.x - USL_KNOB_R) / (track.w - 2.0f * USL_KNOB_R), 0.0f, 1.0f);
 		v = min + frac * (max - min);
-		if (step > 0.0f)
+		if (flags & UIK_CVF_FPS)
+		{
+			v = uik_fpsStops[(int)(frac * (ARRAY_LEN(uik_fpsStops) - 1) + 0.5f)];
+		}
+		else if (step > 0.0f)
 		{
 			v = min + (float)((int)((v - min) / step + 0.5f)) * step;
 		}
@@ -656,6 +686,10 @@ static qboolean uik_SliderRow(const char* label, uikId_t id, float value, float 
 	uik_RowLabel(r, label, hot, flags);
 
 	frac = (max > min) ? uik_Clamp((value - min) / (max - min), 0.0f, 1.0f) : 0.0f;
+	if (flags & UIK_CVF_FPS)
+	{
+		frac = uik_FpsFraction(value);
+	}
 	{
 		/* the knob runs inside the track: flush with its ends at min and max */
 		float knobX = track.x + USL_KNOB_R + (track.w - 2.0f * USL_KNOB_R) * frac;

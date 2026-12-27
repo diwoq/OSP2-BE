@@ -1,3 +1,7 @@
+28.12.2026 be v1.11e1
+* Max FPS slider now snaps to common FPS values
+* Fixed missed clicks on sliders
+
 26.12.2026 be v1.11e
 + Voting via ESC menu
 * SHUD:

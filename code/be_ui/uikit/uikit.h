@@ -513,6 +513,7 @@ qboolean UIK_TextField(const char* id, char* buf, int size, const uikRect_t* r, 
 #define UIK_CVF_LATCH     0x0001   /* mark: applies after a restart */
 #define UIK_CVF_INT       0x0002   /* slider writes integers */
 #define UIK_CVF_SIGN      0x0004   /* checkbox: checked = value < 0, toggles the sign */
+#define UIK_CVF_FPS       0x0008   /* mouse selects FPS presets, keyboard keeps unit steps */
 
 qboolean UIK_CvarCheckbox(const char* label, const char* cvar, const char* offValue, const char* onValue, int flags, const uikRect_t* r);
 /* no cvar: qtrue when *out is a new value, *reset on a right click */

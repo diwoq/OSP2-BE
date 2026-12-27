@@ -1,7 +1,3 @@
-26.12.2026 be v1.11e
-+ Voting via ESC menu
-* SHUD:
-  + VoteMessageWorld style 2 - compact vote message
-  + VoteMessageWorld now supports custom text and images
-  + visflags: newMenu, !newMenu
-* Fixed excessive damage shown for the final hit in first-person Killcam
+28.12.2026 be v1.11e1
+* Max FPS slider now snaps to common FPS values
+* Fixed missed clicks on sliders
