@@ -27,6 +27,7 @@ typedef enum
 	BES_COMBO,
 	BES_TEXT,
 	BES_ACTION,
+	BES_MODEL,
 	BES_COLOR,       /* single color cvar, opens the picker */
 	BES_PART,        /* one part of a composite color cvar */
 	BES_FLAGS,       /* bitmask: checkbox and a list of options */
@@ -90,6 +91,7 @@ typedef struct
 #define BES_CMB(l, c, v, n, f)                { BES_COMBO, l, c, NULL, NULL, 0, 0, 0, v, n, ARRAY_LEN(v), f, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_TXT(l, c, len, f)                 { BES_TEXT, l, c, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, len, 0, 0, 0, NULL, NULL }
 #define BES_ACT(l, btn, fn, f)                { BES_ACTION, l, NULL, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, fn, btn, 0, 0, 0, 0, NULL, NULL }
+#define BES_MDL(l, c)                         { BES_MODEL, l, c, NULL, NULL, 0, 0, 0, NULL, NULL, 0, 0, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_BIC(l, k, f)                      { BES_BEINFO, l, k, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_CLR(l, c, f)                      { BES_COLOR, l, c, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_PRT(l, c, n, i, f)                { BES_PART, l, c, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, 0, n, i, 0, NULL, NULL }

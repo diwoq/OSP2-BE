@@ -232,6 +232,7 @@ vmCvar_t           cg_smokedensity_gl;
 vmCvar_t           cg_smokedensity_rl;
 vmCvar_t           cg_smokeNew;
 vmCvar_t           cg_killcam;
+vmCvar_t           cg_killCamMyModel;
 vmCvar_t           cg_smoothTime;
 vmCvar_t           cg_visualSounds;
 vmCvar_t           cg_announcerText;
@@ -844,6 +845,7 @@ cvarTable_t cvarTable[] =
 	{ &cg_smokedensity_rl, "cg_smokedensity_rl", "50", CVAR_ARCHIVE },
 	{ &cg_smokeNew, "cg_smokeNew", "1", CVAR_ARCHIVE | CVAR_LATCH },
 	{ &cg_killcam, "cg_killcam", "2", CVAR_ARCHIVE, CG_LocalEventBeFeaturesChanged },
+	{ &cg_killCamMyModel, "cg_killCamMyModel", "", CVAR_ARCHIVE },
 	{ &cg_smoothTime, "cg_smoothTime", "0", CVAR_ARCHIVE },
 	{ &cg_visualSounds, "cg_visualSounds", "0", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_visualSounds },
 	{ &cg_announcerText, "cg_announcerText", "1", CVAR_ARCHIVE },

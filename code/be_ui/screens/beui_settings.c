@@ -1078,6 +1078,7 @@ static const char* BES_DotCvar(const beuiSetting_t* s)
 		case BES_COMBO:
 		case BES_SIZEPART:
 		case BES_TEXT:
+		case BES_MODEL:
 		case BES_COLOR:
 		case BES_PART:
 		case BES_FLAGS:
@@ -1229,6 +1230,41 @@ static void BES_DrawChangedDot(const beuiSetting_t* s, const uikRect_t* r, int i
 	}
 }
 
+static void BES_DrawModel(const beuiSetting_t* s, const uikRect_t* r)
+{
+	char model[MAX_QPATH], value[MAX_QPATH];
+	char* slash;
+	const char* skin;
+	qhandle_t icon;
+	float x = r->x + r->w * UIK_LABEL_FRAC + 4.0f;
+	float right = r->x + r->w - 10.0f;
+	float size = r->h - 4.0f;
+	float mid = r->y + r->h * 0.5f;
+
+	trap_Cvar_VariableStringBuffer(s->cvar, value, sizeof(value));
+	if (value[0])
+		Q_strncpyz(model, value, sizeof(model));
+	else
+		trap_Cvar_VariableStringBuffer("model", model, sizeof(model));
+	slash = strchr(model, '/');
+	skin = slash && slash[1] ? slash + 1 : "default";
+	if (slash)
+		*slash = 0;
+	icon = trap_R_RegisterShaderNoMip(va("models/players/%s/icon_%s", model, skin));
+	if (!icon)
+		icon = trap_R_RegisterShaderNoMip("models/players/icon_unknown");
+
+	if (UIK_ActionRow(s->label, "", r))
+		BEUI_OpenModelPicker("My kill cam model", s->cvar, NULL, "cg_playerModelColors", qfalse);
+	UIK_Image(icon, x, r->y + 2.0f, size, size, NULL);
+	x += size + 5.0f;
+	UIK_PushClip(x, r->y, right - x - 12.0f, r->h);
+	UIK_Text(x, mid, value[0] ? va("%s/%s", model, skin) : "Use my model",
+	         UIK_TEXT_NORMAL, uik_theme.text, UIK_VCENTER);
+	UIK_PopClip();
+	UIK_Text(right, mid, ">", UIK_TEXT_NORMAL, uik_theme.accent, UIK_ALIGN_RIGHT | UIK_VCENTER);
+}
+
 static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 {
 	UIK_PushIdInt(index);
@@ -1269,6 +1305,10 @@ static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 
 		case BES_TEXT:
 			UIK_CvarText(s->label, s->cvar, s->maxLen, s->flags, r);
+			break;
+
+		case BES_MODEL:
+			BES_DrawModel(s, r);
 			break;
 
 		case BES_ACTION:

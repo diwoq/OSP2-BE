@@ -608,6 +608,18 @@ static void BMD_Draw(void)
 	}
 	UIK_TooltipArea(&r, "Read the player models again (after adding a model folder or a pk3).");
 
+	if (!Q_stricmp(bmd.modelCvar, "cg_killCamMyModel"))
+	{
+		r.x += r.w + 6.0f;
+		r.w = 104.0f;
+		if (UIK_Button("USE MY MODEL", &r, UIK_TEXT_NORMAL))
+		{
+			UIK_CvarSet(bmd.modelCvar, "");
+			UIK_PopScreen();
+			return;
+		}
+	}
+
 	if (bmd_reloadAt && uis.realtime >= bmd_reloadAt)
 	{
 		bmd_reloadAt = 0;

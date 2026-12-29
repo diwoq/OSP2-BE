@@ -47,6 +47,8 @@ char*    cg_customSoundNames[MAX_CUSTOM_SOUNDS] =
 
 static void CG_UpdateOtherClientsInfo(void);
 void CG_UpdateAllClientsInfo(void);
+static qboolean killcamModelActive;
+
 static void CG_ForceNewClientInfo(clientInfo_t* old, clientInfo_t* new);
 
 /* Outline draw cache at file scope (CG_PlayerOutlineBegin / per body part).
@@ -120,6 +122,10 @@ sfxHandle_t CG_CustomSound(int clientNum, const char* soundName)
 	{
 		if (!strcmp(soundName, cg_customSoundNames[i]))
 		{
+			if (killcamModelActive && clientNum == cg.clientNum)
+			{
+				return ci->sounds[i];
+			}
 			if (ci == myself && cgs.mySounds[i])
 			{
 				return cgs.mySounds[i];
@@ -158,7 +164,7 @@ footstep_t CG_EffectiveFootsteps(int clientNum)
 	if (clientNum < 0 || clientNum >= MAX_CLIENTS)
 		clientNum = 0;
 	ci = &cgs.clientinfo[clientNum];
-	if (!cg.snap)
+	if (!cg.snap || (killcamModelActive && clientNum == cg.clientNum))
 		return ci->footsteps;
 
 	{
@@ -947,12 +953,11 @@ CG_LoadClientInfo
 Load it now, taking the disk hits.
 ===================
 */
-static void CG_LoadClientInfo(clientInfo_t* ci)
+static void CG_LoadClientMedia(clientInfo_t* ci)
 {
 	const char*  dir, * fallback;
 	int         i, modelloaded;
 	const char*  s;
-	int         clientNum;
 	char        teamname[MAX_QPATH];
 
 	teamname[0] = 0;
@@ -1025,6 +1030,13 @@ static void CG_LoadClientInfo(clientInfo_t* ci)
 			ci->sounds[i] = trap_S_RegisterSound(va("sound/player/%s/%s", fallback, s + 1), qfalse);
 		}
 	}
+}
+
+static void CG_LoadClientInfo(clientInfo_t* ci)
+{
+	int i, clientNum;
+
+	CG_LoadClientMedia(ci);
 
 	// reset any existing players and bodies, because they might be in bad
 	// frames for this new model
@@ -1500,6 +1512,25 @@ do_aim_point:
 	}
 }
 
+static void CG_CopyClientMedia(clientInfo_t* dst, const clientInfo_t* src)
+{
+	dst->legsModel = src->legsModel;
+	dst->legsSkin = src->legsSkin;
+	dst->torsoModel = src->torsoModel;
+	dst->torsoSkin = src->torsoSkin;
+	dst->headModel = src->headModel;
+	dst->headSkin = src->headSkin;
+	dst->modelIcon = src->modelIcon;
+	dst->newAnims = src->newAnims;
+	dst->fixedlegs = src->fixedlegs;
+	dst->fixedtorso = src->fixedtorso;
+	dst->footsteps = src->footsteps;
+	dst->gender = src->gender;
+	memcpy(dst->animations, src->animations, sizeof(dst->animations));
+	memcpy(dst->sounds, src->sounds, sizeof(dst->sounds));
+	memcpy(dst->headOffset, src->headOffset, sizeof(dst->headOffset));
+}
+
 static void CG_ForceNewClientInfo(clientInfo_t* old, clientInfo_t* new)
 {
 	qboolean modelUnchanged;
@@ -1531,40 +1562,8 @@ static void CG_ForceNewClientInfo(clientInfo_t* old, clientInfo_t* new)
 	if (modelUnchanged)
 	{
 		/* Preserve model-related handles and data; copy the rest from new to old. */
-		clientInfo_t saved;
-		saved.legsModel = old->legsModel;
-		saved.legsSkin = old->legsSkin;
-		saved.torsoModel = old->torsoModel;
-		saved.torsoSkin = old->torsoSkin;
-		saved.headModel = old->headModel;
-		saved.headSkin = old->headSkin;
-		saved.modelIcon = old->modelIcon;
-		saved.newAnims = old->newAnims;
-		saved.fixedlegs = old->fixedlegs;
-		saved.fixedtorso = old->fixedtorso;
-		saved.footsteps = old->footsteps;
-		saved.gender = old->gender;
-		memcpy(saved.animations, old->animations, sizeof(saved.animations));
-		memcpy(saved.sounds, old->sounds, sizeof(saved.sounds));
-		memcpy(saved.headOffset, old->headOffset, sizeof(saved.headOffset));
-
+		CG_CopyClientMedia(new, old);
 		memcpy(old, new, sizeof(clientInfo_t));
-
-		old->legsModel = saved.legsModel;
-		old->legsSkin = saved.legsSkin;
-		old->torsoModel = saved.torsoModel;
-		old->torsoSkin = saved.torsoSkin;
-		old->headModel = saved.headModel;
-		old->headSkin = saved.headSkin;
-		old->modelIcon = saved.modelIcon;
-		old->newAnims = saved.newAnims;
-		old->fixedlegs = saved.fixedlegs;
-		old->fixedtorso = saved.fixedtorso;
-		old->footsteps = saved.footsteps;
-		old->gender = saved.gender;
-		memcpy(old->animations, saved.animations, sizeof(old->animations));
-		memcpy(old->sounds, saved.sounds, sizeof(old->sounds));
-		memcpy(old->headOffset, saved.headOffset, sizeof(old->headOffset));
 		if (preserveTinfo)
 		{
 			old->health = savedHealth;
@@ -1836,6 +1835,62 @@ static void CG_TeamModelFilterApply(clientInfo_t* ci)
 	}
 }
 
+static int CG_ModelSkinType(const char* skinName)
+{
+	return (Q_stricmp(skinName, "pm") == 0) ? SKIN_TYPE_PM : (Q_stricmp(skinName, "fb") == 0) ? SKIN_TYPE_FB : SKIN_TYPE_DEFAULT;
+}
+
+static clientInfo_t liveModel;
+static clientInfo_t replayModel;
+
+static void CG_CopyPlayerModel(clientInfo_t* dst, const clientInfo_t* src)
+{
+	Q_strncpyz(dst->modelName, src->modelName, sizeof(dst->modelName));
+	Q_strncpyz(dst->skinName, src->skinName, sizeof(dst->skinName));
+	Q_strncpyz(dst->headModelName, src->headModelName, sizeof(dst->headModelName));
+	Q_strncpyz(dst->headSkinName, src->headSkinName, sizeof(dst->headSkinName));
+	dst->skinType = src->skinType;
+	CG_CopyClientMedia(dst, src);
+}
+
+void CG_KillcamModelEnter(void)
+{
+	clientInfo_t* ci = &cgs.clientinfo[cg.clientNum];
+	char model[MAX_QPATH], skin[MAX_QPATH];
+
+	if (!CG_KILLCAM_FIRST_PERSON() || !cg_killCamMyModel.string[0] || !ci->infoValid)
+		return;
+
+	/* Live commands can run between replay frames. Cache media, never the player's stats. */
+	CG_UpdateModelFromString(model, skin, cg_killCamMyModel.string, qtrue, ci->rt);
+	if (!replayModel.infoValid || replayModel.rt != ci->rt ||
+	        Q_stricmp(model, replayModel.modelName) || Q_stricmp(skin, replayModel.skinName))
+	{
+		memset(&replayModel, 0, sizeof(replayModel));
+		replayModel.rt = ci->rt;
+		replayModel.team = ci->team;
+		Q_strncpyz(replayModel.modelName, model, sizeof(replayModel.modelName));
+		Q_strncpyz(replayModel.skinName, skin, sizeof(replayModel.skinName));
+		Q_strncpyz(replayModel.headModelName, replayModel.modelName, sizeof(replayModel.headModelName));
+		Q_strncpyz(replayModel.headSkinName, replayModel.skinName, sizeof(replayModel.headSkinName));
+		replayModel.skinType = CG_ModelSkinType(replayModel.skinName);
+		CG_LoadClientMedia(&replayModel);
+		replayModel.infoValid = qtrue;
+	}
+	CG_CopyPlayerModel(&liveModel, ci);
+	CG_CopyPlayerModel(ci, &replayModel);
+	killcamModelActive = qtrue;
+}
+
+void CG_KillcamModelLeave(void)
+{
+	if (killcamModelActive)
+	{
+		CG_CopyPlayerModel(&cgs.clientinfo[cg.clientNum], &liveModel);
+		killcamModelActive = qfalse;
+	}
+}
+
 static void CG_ClientInfoUpdateModel(clientInfo_t* ci, qboolean isOurClient, qboolean isTeamGame, const char* config, int clientNum)
 {
 	char modelName[MAX_QPATH];
@@ -2051,7 +2106,7 @@ static void CG_ClientInfoUpdateModel(clientInfo_t* ci, qboolean isOurClient, qbo
 	{
 		CG_TeamModelFilterApply(ci);
 	}
-	ci->skinType = (Q_stricmp(ci->skinName, "pm") == 0) ? SKIN_TYPE_PM : (Q_stricmp(ci->skinName, "fb") == 0) ? SKIN_TYPE_FB : SKIN_TYPE_DEFAULT;
+	ci->skinType = CG_ModelSkinType(ci->skinName);
 	CG_UpdateBeFeatures();
 }
 

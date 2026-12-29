@@ -762,6 +762,7 @@ const beuiSetting_t beui_settings[] =
 	BES_FLG("Reset zoom", "cg_zoomAutoReset", &f_cg_zoomautoreset, 0),
 	BES_GRP("Kill cam"),
 	BES_CMB("Kill cam", "cg_killcam", v_cg_killcam, n_cg_killcam, 0),
+	BES_MDL("My model", "cg_killCamMyModel"),
 	BES_BIC("Kill cam font", "interface_killcam_font", 0),
 	BES_GRP("Spectating"),
 	BES_CHK("Always follow someone alive", "cg_autoFollow", 0),

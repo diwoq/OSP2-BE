@@ -189,6 +189,7 @@ void CG_KillcamTeamsEnter(void)
 			ci->rt = kc_frozenRt[i];
 		}
 	}
+	CG_KillcamModelEnter();
 	kc_teamsSwapped = qtrue;
 }
 
@@ -200,6 +201,7 @@ void CG_KillcamTeamsLeave(void)
 	{
 		return;
 	}
+	CG_KillcamModelLeave();
 	for (i = 0; i < MAX_CLIENTS; i++)
 	{
 		clientInfo_t* ci = &cgs.clientinfo[i];
