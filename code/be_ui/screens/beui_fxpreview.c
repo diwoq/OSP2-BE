@@ -934,6 +934,9 @@ static void FX_Lightning(const vec3_t vieworg, vec3_t viewaxis[3])
 	vec3_t      color;
 	qboolean    colored;
 	qboolean    gun;
+	float       opacity = Com_Clamp(0, 1, trap_Cvar_VariableValue(
+		fx_side == BEUI_FX_TEAM ? "cg_teamLightningOpaque" :
+		fx_side == BEUI_FX_ENEMY ? "cg_enemyLightningOpaque" : "cg_lightningOpaque"));
 
 	gun = FX_Gun(BEUI_FX_LG, vieworg, viewaxis, qtrue, NULL, muzzle, up);
 	if (!gun || trap_Cvar_VariableValue("cg_drawGun") == 0.0f)
@@ -951,12 +954,21 @@ static void FX_Lightning(const vec3_t vieworg, vec3_t viewaxis[3])
 	VectorCopy(muzzle, beam.origin);
 	VectorCopy(end, beam.oldorigin);
 	colored = FX_LightningColor(fx_side, color);
-	beam.customShader = FX_LightningShader(FX_LightningType(fx_side), colored);
-	if (colored)
+	if (opacity > 0)
 	{
-		FX_SetRGBA(&beam, color);
+		int type = FX_LightningType(fx_side);
+		if (opacity < 1)
+		{
+			beam.customShader = trap_R_RegisterShaderNoMip(va("beLG%s%i%s", colored ? "Color" : "Beam",
+				type, ((int)trap_Cvar_VariableValue("cg_nomip") & 1) && type <= 1 ? "NoPicMip" : ""));
+		}
+		if (!beam.customShader)
+			beam.customShader = FX_LightningShader(type, colored);
+		if (colored)
+			FX_SetRGBA(&beam, color);
+		beam.shaderRGBA[3] = (byte)(opacity * 255 + 0.5f);
+		trap_R_AddRefEntityToScene(&beam);
 	}
-	trap_R_AddRefEntityToScene(&beam);
 
 	if (trap_Cvar_VariableValue("cg_lightningImpact") != 0.0f)
 	{

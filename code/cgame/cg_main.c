@@ -209,6 +209,9 @@ vmCvar_t           cg_followviewcam;
 vmCvar_t           cg_forceColors;
 vmCvar_t           cg_lightningImpact;
 vmCvar_t           cg_lightningImpactCap;
+vmCvar_t           cg_lightningOpaque;
+vmCvar_t           cg_teamLightningOpaque;
+vmCvar_t           cg_enemyLightningOpaque;
 vmCvar_t           cg_lightningTrail;
 vmCvar_t           cg_lightningTrailTime;
 vmCvar_t           cg_lightningTrailWidth;
@@ -822,6 +825,9 @@ cvarTable_t cvarTable[] =
 	{ &cg_forceColors, "cg_forceColors", "0", CVAR_ARCHIVE },
 	{ &cg_lightningImpact, "cg_lightningImpact", "0", CVAR_ARCHIVE },
 	{ &cg_lightningImpactCap, "cg_lightningImpactCap", "192", CVAR_ARCHIVE },
+	{ &cg_lightningOpaque, "cg_lightningOpaque", "1", CVAR_ARCHIVE },
+	{ &cg_teamLightningOpaque, "cg_teamLightningOpaque", "1", CVAR_ARCHIVE },
+	{ &cg_enemyLightningOpaque, "cg_enemyLightningOpaque", "1", CVAR_ARCHIVE },
 	{ &cg_lightningTrail, "cg_lightningTrail", "0", CVAR_ARCHIVE },
 	{ &cg_lightningTrailTime, "cg_lightningTrailTime", "2000", CVAR_ARCHIVE },
 	{ &cg_lightningTrailWidth, "cg_lightningTrailWidth", "0.5", CVAR_ARCHIVE },

@@ -2250,7 +2250,7 @@ angle)
 void CG_LightningBolt(centity_t* cent, float* origin)
 {
 	int shaft_type;
-	float tl;
+	float tl, opacity;
 	qboolean isViewClient;
 	qboolean isOurClient;
 	qboolean isEnemyClient;
@@ -2264,6 +2264,8 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 	isViewClient = cent->currentState.number == cg.predictedPlayerState.clientNum && cg_killcamState != CG_KILLCAM_REPLAY &&
 	               !(cg.demoPlayback && cg.renderingThirdPerson);
 	CG_LightningShooterRelation(cent, &isOurClient, &isEnemyClient);
+	opacity = isOurClient ? cg_lightningOpaque.value :
+	          isEnemyClient ? cg_enemyLightningOpaque.value : cg_teamLightningOpaque.value;
 	isDelagEnabled = CG_OwnFirePredicted();
 
 	if (cent->currentState.weapon != WP_LIGHTNING)
@@ -2275,7 +2277,7 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 		if (!CG_OwnCanFire(ps, WP_LIGHTNING))
 			return;
 		/* The impact and trail need the trace even when the beam is hidden. */
-		if (cg_lightningHide.integer && !cg_lightningImpact.integer && !CG_LGTrailMask())
+		if ((cg_lightningHide.integer || opacity <= 0) && !cg_lightningImpact.integer && !CG_LGTrailMask())
 			return;
 		if (ps->weaponstate != WEAPON_FIRING)
 			return;
@@ -2368,7 +2370,7 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 			beam.shaderRGBA[2] = colors->lightning[2] * 255;
 			beam.shaderRGBA[3] = 255;
 		}
-		if (!(isViewClient && cg_lightningHide.integer))
+		if (opacity > 0 && !(isViewClient && cg_lightningHide.integer))
 		{
 			if (colors)
 			{
@@ -2376,7 +2378,16 @@ void CG_LightningBolt(centity_t* cent, float* origin)
 			}
 			else
 				beam.customShader = cg_nomip.integer & 1 ? cgs.media.lightningBoltNoPicMip[shaft_type] : cgs.media.lightningBolt[shaft_type];
+			if (opacity < 1)
+			{
+				qhandle_t faded = trap_R_RegisterShader(va("beLG%s%i%s", colors ? "Color" : "Beam",
+					shaft_type, (cg_nomip.integer & 1) && shaft_type <= 1 ? "NoPicMip" : ""));
+				if (faded)
+					beam.customShader = faded;
+				beam.shaderRGBA[3] = (byte)(opacity * 255 + 0.5f);
+			}
 			trap_R_AddRefEntityToScene(&beam);
+			beam.shaderRGBA[3] = colors ? 255 : 0; // reused for the impact
 		}
 
 		// alternative trail (cg_lightningTrail), independent of cg_lightningImpact
