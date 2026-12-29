@@ -1273,3 +1273,7 @@ SuperHUD:
 28.12.2026 be v1.11e1
 * Max FPS slider now snaps to common FPS values
 * Fixed missed clicks on sliders
+
+29.12.2026 be v1.11f
++ cg_killCamMyModel - custom model and sounds in first-person Killcam
++ cg_lightningOpaque, cg_teamLightningOpaque, cg_enemyLightningOpaque - LG beam opacity
