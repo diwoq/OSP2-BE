@@ -2386,6 +2386,7 @@ extern vmCvar_t           cg_smokeNew;
 extern vmCvar_t           cg_killcam;
 extern vmCvar_t           cg_killCamMyModel;
 extern vmCvar_t           cg_smoothTime;
+extern float              cg_smoothTimeFrac;    /* ms, added to cg.time */
 extern vmCvar_t           cg_visualSounds;
 extern vmCvar_t           s_volume;
 extern vmCvar_t           cg_autoFollow;

@@ -416,7 +416,7 @@ static const beuiCvarDesc_t beui_cvarDescs[] =
 	{ "cg_smokeradius_rl", "Rocket smoke trail radius" },
 	{ "cg_smoothClients", "Smooth movement of other players (allies/enemies) by interpolating between snapshots." },
 	{ "cg_smoothDucking", "Smooth the ducking viewheight change" },
-	{ "cg_smoothTime", "Test: even steps of game time. The engine corrects it by 1-2 ms on each snapshot; here those corrections are left out, and other players and effects move evenly. Your own movement is not changed." },
+	{ "cg_smoothTime", "Even steps of game time. The engine corrects it by 1-2 ms on each snapshot; here those corrections are averaged out, so other players, effects and your own view move evenly. Has no effect with engines that have a smooth clock of their own." },
 	{ "cg_snow", "World snow. ^20^7 - off, ^21^7..^24^7 - how much snow, from 1 (light) to 4 (heavy). No snow indoors. Applies after vid_restart or map change." },
 	{ "cg_specMode", "Enemy markers while spectating (^3cg_teamIndicator^7, ^3cg_drawFriend^7, ^3cg_playerXray^7 - if enabled)." },
 	{ "cg_spectGlow", "Highlights players when spectating." },

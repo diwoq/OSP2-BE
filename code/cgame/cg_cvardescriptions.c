@@ -199,7 +199,7 @@ static cvarDescriptionTable_t cvarDescriptionTable[] =
 	{ "cg_autoFollow", "Always follow someone alive: when the followed player dies, switch to another.\n  ^20^7 - off\n  ^21^7 - on" },
 	{ "cg_killcam", "After your death, replay the last seconds through the killer's view. Starts in 1 second, ends when you respawn. Fire or Esc skips it and does not respawn you. Other keys do not work during the replay.\n  ^20^7 - off\n  ^21^7 - from behind the killer\n  ^22^7 - from the killer's eyes" },
 	{ "cg_killCamMyModel", "Own model and sounds in first-person killcam (cg_killcam 2). Use model or model/skin, e.g. keel/pm. Empty keeps normal settings." },
-	{ "cg_smoothTime", "Test: even steps of game time. The engine corrects it by 1-2 ms on each snapshot; here those corrections are left out, and other players and effects move evenly. Your own movement is not changed.\n  ^20^7 - off\n  ^21^7 - on" },
+	{ "cg_smoothTime", "Even steps of game time. The engine corrects it by 1-2 ms on each snapshot; here those corrections are averaged out, so other players, effects and your own view move evenly. Has no effect with engines that have a smooth clock of their own.\n  ^20^7 - off\n  ^21^7 - on" },
 	{ "cg_smokeNew", "Smoke look, applied by ^3vid_restart^7.\n  ^20^7 - old\n  ^21^7 - new, black" },
 	{ "cg_swapSkins", "Swap enemy and team model skins. Set ^20^7 to use correct team skins." },
 	{ "cg_teamRails", "Use team-colored railgun trails, use ^3cg_teamRailColors ^7and ^3cg_enemyRailColors^7 to set color.\n Set ^20^7 to disable." },

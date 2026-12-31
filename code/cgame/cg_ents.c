@@ -1358,6 +1358,8 @@ static void CG_InterpolateEntityPosition(centity_t* cent)
 	cent->lerpAngles[2] = LerpAngle(current[2], next[2], f);
 }
 
+#define SMOOTH_TIME_AHEAD   5.0f    /* ms */
+
 /*
 ===============
 CG_CalcEntityLerpPositions
@@ -1447,6 +1449,21 @@ void CG_CalcEntityLerpPositions(centity_t* cent)
 	// just use the current frame and evaluate as best we can
 	BG_EvaluateTrajectory(&cent->currentState.pos, cg.time + timeshift, cent->lerpOrigin);
 	BG_EvaluateTrajectory(&cent->currentState.apos, cg.time + timeshift, cent->lerpAngles);
+
+	/* the next snapshot is late: move players on for a few ms instead of freezing them */
+	if (cg_smoothTime.integer && !cg.nextSnap && !cg.demoPlayback && cg_killcamState == CG_KILLCAM_OFF &&
+	        cent != &cg.predictedPlayerEntity && cent->currentState.number < MAX_CLIENTS &&
+	        cent->currentState.eType == ET_PLAYER && cent->currentState.pos.trType == TR_INTERPOLATE &&
+	        !(cent->currentState.eFlags & EF_DEAD))
+	{
+		float ahead = cg.time - cg.snap->serverTime + cg_smoothTimeFrac;
+
+		if (ahead > SMOOTH_TIME_AHEAD)
+		{
+			ahead = SMOOTH_TIME_AHEAD;
+		}
+		VectorMA(cent->lerpOrigin, ahead * 0.001f, cent->currentState.pos.trDelta, cent->lerpOrigin);
+	}
 
 	// if there's a time shift
 	if (timeshift != 0)
@@ -1675,7 +1692,7 @@ void CG_AddPacketEntities(void)
 	else
 	{
 		delta = cg.nextSnap->serverTime - cg.snap->serverTime;
-		cg.frameInterpolation = (delta == 0) ? 0 : (float)(cg.time - cg.snap->serverTime) / delta;
+		cg.frameInterpolation = (delta == 0) ? 0 : (cg.time - cg.snap->serverTime + cg_smoothTimeFrac) / delta;
 	}
 
 	/* auto-rotating items */
