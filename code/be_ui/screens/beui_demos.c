@@ -8,10 +8,10 @@ beui_demos.c - demo browser of the new menu
   table: folders first, then demos; Date | Name (map, server) | Duration | Type
   [BACK]  N of M demos                                                  [PLAY]
 
-Dates come from the demo name only, as XQ3E writes it (cl_autoRecordDemo
-and record without a name):
+Dates come from the demo name, either before or after the description:
   Dec-01-2026_20.08.02-92.38.139.65.27977-oxodm68.dm_68
   demo-Dec-02-2026_16.46.30.dm_68
+  Spectral-TDM-uberkill-2026.12.29-23.29.41.dm_68
 A demo with another name has no date: it is last when sorted by date and
 hidden while a date filter is on.
 
@@ -45,8 +45,8 @@ The table and the optional card share one scanner and a folder cache.
 
 #define BDM_ROW_H        12.0f
 #define BDM_CTRL_H       16.0f
-#define BDM_MAX_FILES    1024
-#define BDM_NAMEBUF      65536
+#define BDM_MAX_FILES    4096
+#define BDM_NAMEBUF      ((BDM_MAX_FILES + 1) * BDS_MAX_PATH)
 #define BDM_MAX_LEVELS   64
 
 #define BDM_TABLE_Y      76.0f   /* top of the table and the card */
@@ -93,7 +93,7 @@ typedef struct beuiDemoEntry_s
 	int         type;      /* BDM_TYPE_* */
 	int         day;       /* days since 1970-01-01 from the name, BDM_NO_DAY none */
 	int         secs;      /* time of the day, s */
-	int         rest;      /* name after the date (server-map), offset in name */
+	int         rest;      /* offset after a date prefix, 0 for an undated name or a date suffix */
 } beuiDemoEntry_t;
 
 typedef struct
@@ -264,20 +264,46 @@ static qboolean BDM_Digits(const char* s, int n, int* out)
 }
 
 /*
-Date of an XQ3E demo name: "[demo-]Mmm-DD-YYYY_HH.MM.SS[-server-map].dm_NN".
+Date prefix "[demo-]Mmm-DD-YYYY_HH.MM.SS" or suffix "-YYYY.MM.DD-HH.MM.SS".
 Sets day, secs and rest of e; day BDM_NO_DAY when the name is another.
 */
 static void BDM_ParseDate(beuiDemoEntry_t* e)
 {
 	const char* s = e->name;
+	const int   len = BDM_BaseLen(e);
 	int         mon, d, y, hh, mm, ss;
 
 	e->day = BDM_NO_DAY;
 	e->secs = 0;
 	e->rest = 0;
+	if (len > 20 && s[len - 20] == '-')
+	{
+		const char* t = s + len - 19;
+
+		if (t[4] == '.' && t[7] == '.' && t[10] == '-' && t[13] == '.' && t[16] == '.' &&
+		        BDM_Digits(t, 4, &y) && BDM_Digits(t + 5, 2, &mon) && BDM_Digits(t + 8, 2, &d) &&
+		        BDM_Digits(t + 11, 2, &hh) && BDM_Digits(t + 14, 2, &mm) && BDM_Digits(t + 17, 2, &ss) &&
+		        mon >= 1 && mon <= 12 && d >= 1 && d <= 31 && hh <= 23 && mm <= 59 && ss <= 59)
+		{
+			const int day = BDM_DayNum(y, mon, d);
+			int year, month, date;
+
+			BDM_DayDate(day, &year, &month, &date);
+			if (year == y && month == mon && date == d)
+			{
+				e->day = day;
+				e->secs = hh * 3600 + mm * 60 + ss;
+			}
+			return;
+		}
+	}
 	if (!Q_stricmpn(s, "demo-", 5))
 	{
 		s += 5;
+	}
+	if (len - (s - e->name) < 20)
+	{
+		return;
 	}
 	for (mon = 0; mon < 12; mon++)
 	{
@@ -609,15 +635,20 @@ static void BDM_Select(int row)
 	bdm.table.scroll = bdm.table.target = y;
 }
 
-/* Drop completed short recordings in one pass per batch. Do not sort again
-   or move the viewport when rows above it disappear. */
+/* Remove short recordings and empty day headings together. Keep the selected
+   row at its screen position if visible, otherwise anchor the top row. */
 static void BDM_PruneShort(void)
 {
 	beuiDemoEntry_t* day = NULL;
-	int first = (int)(bdm.table.scroll / BDM_ROW_H);
+	int anchor = (int)(bdm.table.scroll / BDM_ROW_H);
 	int selected = bdm.table.selected;
+	float view = BDM_TABLE_BOTTOM - bdm.tableY - UIK_TABLE_HEADER_H;
 	int out = 0, above = 0, i;
 
+	if (selected > anchor && selected * BDM_ROW_H < bdm.table.scroll + view)
+	{
+		anchor = selected;
+	}
 	bdm.pruneShort = qfalse;
 	for (i = 0; i < bdm.numShown; i++)
 	{
@@ -629,12 +660,12 @@ static void BDM_PruneShort(void)
 		if (e->type == BDM_TYPE_DEMO && BDM_TooShort(e))
 		{
 			bdm.numDemosShown--;
-			if (i < first) above++;
+			if (i < anchor) above++;
 			if (i < selected) bdm.table.selected--;
 			if (day && --day->len == 0)
 			{
 				out--;
-				if (out < first - above) above++;
+				if (out < anchor - above) above++;
 				if (out < bdm.table.selected) bdm.table.selected--;
 			}
 			continue;
@@ -646,6 +677,7 @@ static void BDM_PruneShort(void)
 		return;
 	}
 	bdm.numShown = out;
+	bdm.table.lastPressRow = -1;   /* row numbers can now refer to different demos */
 	if (bdm.table.selected >= out) bdm.table.selected = out - 1;
 	bdm.table.scroll -= above * BDM_ROW_H;
 	bdm.table.target -= above * BDM_ROW_H;
@@ -1366,6 +1398,24 @@ static const bdsInfo_t* BDM_CardInfo(void)
 	return scan.active && scan.active == bdm_card.entry ? BDS_Info() : NULL;
 }
 
+static void BDM_ApplyScanFilter(void)
+{
+	if (!bdm.pruneShort || bdm.table.dragging || UIK_MousePressed(0))
+	{
+		return;
+	}
+	/* One update at the end of a folder scan. In selected-only mode, wait
+	   until the user moves off a short demo instead of selecting and reading
+	   the next row automatically, potentially through the whole folder. */
+	if (scan.completed < bdm.numDemos &&
+	        (bdm.autoScan || (bdm_card.entry && BDM_TooShort(bdm_card.entry))))
+	{
+		return;
+	}
+	BDM_PruneShort();
+	BDM_UpdateSelection();
+}
+
 
 static void BDM_ResetQueue(void)
 {
@@ -1568,7 +1618,9 @@ static void BDM_CardDraw(const uikRect_t* r)
 		UIK_FillRect(x, y - 8.0f, BEUI_CARD_SHOT_W * p, 2.0f, uik_theme.accent);
 	}
 
-	if (!info)
+	/* Partial scores reorder the player rows many times a second. Only the
+	   map header and progress bar are useful until this recording is read. */
+	if (scanning || !info)
 	{
 		const char* msg = bdm_card.failed ? "Could not read the demo" :
 		                  scanning ? "Reading the demo..." : "";
@@ -1599,7 +1651,7 @@ static void BDM_CardDraw(const uikRect_t* r)
 		}
 		if (BDM_TimeSpan(info))
 		{
-			Com_sprintf(time, sizeof(time), "%s%s", BDM_Duration(BDM_TimeSpan(info)), scanning ? " .." : "");
+			Q_strncpyz(time, BDM_Duration(BDM_TimeSpan(info)), sizeof(time));
 		}
 		else
 		{
@@ -1785,6 +1837,17 @@ static void BDM_Cell(int row, int col, const uikRect_t* cell, qboolean selected,
 			break;
 
 		case BDM_COL_NAME:
+			if (e->day != BDM_NO_DAY && !e->rest)
+			{
+				/* Keep the player, mode and map in their original order. */
+				Q_strncpyz(name, e->name, sizeof(name));
+				if (BDM_BaseLen(e) - 20 < (int)sizeof(name))
+				{
+					name[BDM_BaseLen(e) - 20] = 0;
+				}
+				UIK_TableCellText(cell, name, c, UIK_COL_MATCH);
+				break;
+			}
 			if (e->day != BDM_NO_DAY)
 			{
 				/* "server-map": the map, then the server dimmed */
@@ -2600,11 +2663,7 @@ static void BDM_Draw(void)
 		BDM_OpenCache(qtrue);
 	}
 	BDM_CardFrame();
-	if (bdm.pruneShort)
-	{
-		BDM_PruneShort();
-		BDM_UpdateSelection();
-	}
+	BDM_ApplyScanFilter();
 
 	/* hotkeys */
 	if (UIK_CtrlDown() && (UIK_KeyPressed('f') || UIK_KeyPressed('F')))
