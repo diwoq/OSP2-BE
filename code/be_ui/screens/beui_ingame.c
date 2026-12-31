@@ -18,6 +18,7 @@ BEUI_INGAME_FADE_DT, so it always plays through.
 */
 static qboolean beui_ingameFading;
 static qboolean beui_ingameFirstFrame;
+static qboolean beui_ingameDemo;
 static int      beui_ingameFadeMs;
 static int      beui_ingameFadeLast;   /* trap_Milliseconds of the last frame; -1 - none yet */
 
@@ -231,7 +232,8 @@ static void BEUI_InGame_Init(void)
 		src = beui_ingameItems;
 		n = ARRAY_LEN(beui_ingameItems);
 	}
-	vote = BEUI_VoteSupported();
+	beui_ingameDemo = trap_Cvar_VariableValue("ui_demoPlayback") != 0;
+	vote = !beui_ingameDemo && BEUI_VoteSupported();
 	count = 0;
 	for (i = 0; i < n; i++)
 	{
@@ -271,7 +273,10 @@ static void BEUI_InGame_Draw(void)
 		return;
 	}
 	BEUI_ListDraw(&beui_ingameList);
-	BEUI_DrawActiveVote(beui_ingameFirstFrame);
+	if (!beui_ingameDemo)
+	{
+		BEUI_DrawActiveVote(beui_ingameFirstFrame);
+	}
 	beui_ingameFirstFrame = qfalse;
 }
 

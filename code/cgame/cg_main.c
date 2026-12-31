@@ -43,17 +43,28 @@ This must be the very first function compiled into the .q3vm file
 Q_EXPORT
 int vmMain(int command, int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)
 {
+	static int uiDemoPlayback;
 
 	switch (command)
 	{
 		case CG_INIT:
+			uiDemoPlayback = -1;
+			trap_Cvar_Register(NULL, "ui_demoPlayback", "0", CVAR_TEMP);
 			return CG_Init(arg0, arg1, arg2);
 		case CG_SHUTDOWN:
+			trap_Cvar_Set("ui_demoPlayback", "0");
 			CG_Shutdown();
 			return 0;
 		case CG_CONSOLE_COMMAND:
 			return CG_ConsoleCommand();
 		case CG_DRAW_ACTIVE_FRAME:
+			/* The live KillCam also sets cg.demoPlayback. Only the engine flag
+			   identifies a real demo, even with the demo panel turned off. */
+			if (uiDemoPlayback != arg2)
+			{
+				uiDemoPlayback = arg2;
+				trap_Cvar_Set("ui_demoPlayback", arg2 ? "1" : "0");
+			}
 			CG_DrawActiveFrame(arg0, arg1, arg2);
 			return 0;
 		case CG_CROSSHAIR_PLAYER:

@@ -151,6 +151,7 @@ InGame_MenuInit
 */
 void InGame_MenuInit(void)
 {
+	const qboolean demo = trap_Cvar_VariableValue("ui_demoPlayback") != 0;
 	int     y;
 	char    info[MAX_INFO_STRING];
 
@@ -215,22 +216,25 @@ void InGame_MenuInit(void)
 		s_ingame.removebots.generic.flags |= QMF_GRAYED;
 	}
 
-	y += INGAME_MENU_VERTICAL_SPACING;
-	s_ingame.vote.generic.type          = MTYPE_PTEXT;
-	s_ingame.vote.generic.flags         = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
-	s_ingame.vote.generic.x             = 320;
-	s_ingame.vote.generic.y             = y;
-	s_ingame.vote.generic.id            = ID_VOTE;
-	s_ingame.vote.generic.callback      = InGame_Event;
-	s_ingame.vote.string                = "CALL VOTE";
-	s_ingame.vote.color                 = uis.themeColor;
-	s_ingame.vote.style                 = UI_CENTER | UI_SMALLFONT;
-	trap_GetConfigString(CS_SERVERINFO, info, MAX_INFO_STRING);
-	if (!Info_ValueForKey(info, "voteflags")[0]
-	        || atoi(Info_ValueForKey(info, "g_allowVote")) == 0
-	        || trap_Cvar_VariableValue("ui_gametype") == GT_SINGLE_PLAYER)
+	if (!demo)
 	{
-		s_ingame.vote.generic.flags |= QMF_GRAYED;
+		y += INGAME_MENU_VERTICAL_SPACING;
+		s_ingame.vote.generic.type          = MTYPE_PTEXT;
+		s_ingame.vote.generic.flags         = QMF_CENTER_JUSTIFY | QMF_PULSEIFFOCUS;
+		s_ingame.vote.generic.x             = 320;
+		s_ingame.vote.generic.y             = y;
+		s_ingame.vote.generic.id            = ID_VOTE;
+		s_ingame.vote.generic.callback      = InGame_Event;
+		s_ingame.vote.string                = "CALL VOTE";
+		s_ingame.vote.color                 = uis.themeColor;
+		s_ingame.vote.style                 = UI_CENTER | UI_SMALLFONT;
+		trap_GetConfigString(CS_SERVERINFO, info, MAX_INFO_STRING);
+		if (!Info_ValueForKey(info, "voteflags")[0]
+		        || atoi(Info_ValueForKey(info, "g_allowVote")) == 0
+		        || trap_Cvar_VariableValue("ui_gametype") == GT_SINGLE_PLAYER)
+		{
+			s_ingame.vote.generic.flags |= QMF_GRAYED;
+		}
 	}
 
 	y += INGAME_MENU_VERTICAL_SPACING;
@@ -318,7 +322,10 @@ void InGame_MenuInit(void)
 	Menu_AddItem(&s_ingame.menu, &s_ingame.team);
 	Menu_AddItem(&s_ingame.menu, &s_ingame.addbots);
 	Menu_AddItem(&s_ingame.menu, &s_ingame.removebots);
-	Menu_AddItem(&s_ingame.menu, &s_ingame.vote);
+	if (!demo)
+	{
+		Menu_AddItem(&s_ingame.menu, &s_ingame.vote);
+	}
 	Menu_AddItem(&s_ingame.menu, &s_ingame.setup);
 	Menu_AddItem(&s_ingame.menu, &s_ingame.superhud);
 	Menu_AddItem(&s_ingame.menu, &s_ingame.server);
