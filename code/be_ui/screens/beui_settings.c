@@ -1299,8 +1299,9 @@ static void BES_DrawItem(const beuiSetting_t* s, const uikRect_t* r, int index)
 			UIK_CvarSizeSlider(s->label, s->cvar, s->part, s->min, s->max, s->step, s->flags, r);
 			break;
 
+		case BES_KEY_CVAR:
 		case BES_BIND:
-			UIK_BindRow(s->label, s->cvar, s->bit, r);
+			UIK_KeyRow(s->label, s->cvar, s->bit, s->type == BES_KEY_CVAR, r);
 			break;
 
 		case BES_TEXT:

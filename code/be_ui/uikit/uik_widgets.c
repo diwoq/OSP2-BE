@@ -6,6 +6,7 @@ uik_widgets.c - UIKit scroll panel and widgets
 
 #include "uik_private.h"
 #include "uikit.h"
+#include "../shared/be_demokey.h"
 
 #define UIK_SCROLLBAR_W     6.0f    /* space kept for the bar */
 #define UIK_SCROLLBAR_ZONE  10.0f   /* mouse hit zone of the bar */
@@ -3212,7 +3213,7 @@ static const char* uik_KeyName(int key)
 	return name[slot];
 }
 
-qboolean UIK_BindRow(const char* label, const char* command, int defaultKey, const uikRect_t* r)
+qboolean UIK_KeyRow(const char* label, const char* command, int defaultKey, qboolean keyCvar, const uikRect_t* r)
 {
 	uikId_t   id;
 	qboolean  hot;
@@ -3233,7 +3234,16 @@ qboolean UIK_BindRow(const char* label, const char* command, int defaultKey, con
 		key = UIK_TakeCapturedKey(id);
 		if (key >= 0)
 		{
-			if (key == K_BACKSPACE)
+			if (keyCvar)
+			{
+				const char* name = BE_DemoKeyName(key);
+				if (name)
+				{
+					UIK_CvarSet(command, name);
+					changed = qtrue;
+				}
+			}
+			else if (key == K_BACKSPACE)
 			{
 				uik_BindClear(command);
 				changed = qtrue;
@@ -3261,7 +3271,14 @@ qboolean UIK_BindRow(const char* label, const char* command, int defaultKey, con
 	}
 	else if (UIK_Hover(id, r) && UIK_MousePressed(1))
 	{
-		UIK_BindSetDefault(command, defaultKey);
+		if (keyCvar)
+		{
+			UIK_CvarReset(command);
+		}
+		else
+		{
+			UIK_BindSetDefault(command, defaultKey);
+		}
 		changed = qtrue;
 		uik_Sound(menu_move_sound);
 	}
@@ -3274,7 +3291,29 @@ qboolean UIK_BindRow(const char* label, const char* command, int defaultKey, con
 	if (capturing)
 	{
 		UIK_FillRect(cx, r->y + 1.0f, r->x + r->w - cx - 2.0f, r->h - 2.0f, uik_theme.selectBg);
-		UIK_Text(cx + 6.0f, cy, "Press a key...  ESC - cancel, BACKSPACE - clear", UIK_TEXT_NORMAL, uik_theme.highlight, UIK_VCENTER);
+		UIK_Text(cx + 6.0f, cy, keyCvar ? "Press a key or mouse button...  ESC - cancel" : "Press a key...  ESC - cancel, BACKSPACE - clear", UIK_TEXT_NORMAL, uik_theme.highlight, UIK_VCENTER);
+		return changed;
+	}
+
+	if (keyCvar)
+	{
+		static char lastName[32];
+		static int lastKey;
+		char name[32], binding[128];
+
+		UIK_CvarStringBuffer(command, name, sizeof(name));
+		if (strcmp(lastName, name))
+		{
+			Q_strncpyz(lastName, name, sizeof(lastName));
+			lastKey = BE_DemoKeyNumber(name);
+		}
+		binding[0] = 0;
+		if (lastKey)
+		{
+			trap_Key_GetBindingBuf(lastKey, binding, sizeof(binding));
+		}
+		text = !lastKey ? "Disabled" : binding[0] && Q_stricmp(binding, "demopanel") ? va("%s   ^3Already bound", name) : name;
+		UIK_Text(cx + 6.0f, cy, text, UIK_TEXT_NORMAL, lastKey ? uik_theme.value : uik_theme.textDim, UIK_VCENTER);
 		return changed;
 	}
 

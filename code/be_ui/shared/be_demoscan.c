@@ -87,6 +87,8 @@ static bdsFrame_t    bds_newFrame;
 static int           bds_lastFrame;              /* messageNum of the last valid frame, -1 none */
 static int           bds_eventSeen[MAX_GENTITIES]; /* frame counter + 1 when the event entity was last seen */
 static int           bds_frameCount;
+static int           bds_previousPov;
+static qboolean      bds_participant;
 #endif
 
 #ifndef BDS_WITH_EVENTS
@@ -118,6 +120,7 @@ static void BDS_AddEvent(int type, int attacker, int target, int mod)
 	ev->type     = (byte)type;
 	ev->attacker = (byte)((attacker >= 0 && attacker < MAX_CLIENTS) ? attacker : 255);
 	ev->target   = (byte)((target >= 0 && target < MAX_CLIENTS) ? target : 255);
+	ev->recordedPov = 255;
 	ev->mod      = (byte)mod;
 }
 
@@ -477,9 +480,30 @@ static void BDS_ParsePacketEntities(beMsg_t* msg, const bdsFrame_t* oldframe, bd
 /* temp entities of a new frame: an event fires the first frame it is seen */
 static void BDS_FrameEvents(const bdsFrame_t* frame)
 {
-	int i, num, event, target, attacker;
+	int i, num, event, target, attacker, index;
 	const entityState_t* es;
 
+	const int rec = bds_info.clientNum;
+	const playerState_t* ps = &frame->ps;
+	int pov = -1;
+
+	/* A player sent to follow a teammate after dying (CA, Freeze) is still a participant.
+	   For a spectator recording, follow the original playerstate, never the demo panel. */
+	if (rec >= 0 && rec < MAX_CLIENTS)
+	{
+		if (!(ps->pm_flags & PMF_FOLLOW) && ps->clientNum == rec)
+		{
+			bds_participant = ps->persistant[PERS_TEAM] != TEAM_SPECTATOR;
+		}
+		if (bds_participant)
+		{
+			pov = rec;
+		}
+		else if (ps->pm_flags & PMF_FOLLOW)
+		{
+			pov = ps->clientNum;
+		}
+	}
 	bds_frameCount++;
 	for (i = 0; i < frame->numEntities; i++)
 	{
@@ -504,6 +528,7 @@ static void BDS_FrameEvents(const bdsFrame_t* frame)
 		}
 		target   = es->otherEntityNum;
 		attacker = es->otherEntityNum2;
+		index = bds.numEvents;
 		if (attacker < 0 || attacker >= MAX_CLIENTS || attacker == target)
 		{
 			BDS_AddEvent(BDS_EV_SUICIDE, -1, target, es->eventParm);
@@ -512,7 +537,17 @@ static void BDS_FrameEvents(const bdsFrame_t* frame)
 		{
 			BDS_AddEvent(BDS_EV_KILL, attacker, target, es->eventParm);
 		}
+		/* The server can switch follow targets in the death snapshot. */
+		if (index < bds.numEvents)
+		{
+			const int watched = bds_previousPov >= 0 ? bds_previousPov : pov;
+			if (watched >= 0 && watched < MAX_CLIENTS)
+			{
+				bds_events[index].recordedPov = (byte)watched;
+			}
+		}
 	}
+	bds_previousPov = pov;
 }
 #endif
 
@@ -741,6 +776,8 @@ qboolean BDS_Begin(const char* path, bdsMode_t mode)
 	bds_parseEntitiesNum = 0;
 	bds_lastFrame        = -1;
 	bds_frameCount       = 0;
+	bds_previousPov      = -1;
+	bds_participant      = qfalse;
 	memset(bds_eventSeen, 0, sizeof(bds_eventSeen));
 #else
 	if (mode == BDS_EVENTS)

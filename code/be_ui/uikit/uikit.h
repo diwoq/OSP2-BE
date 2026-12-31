@@ -529,8 +529,8 @@ typedef qboolean (*uikSample_t)(const char* cvar, const char* value, qboolean pl
 qboolean UIK_CvarComboSample(const char* label, const char* cvar, const char* const* values, const char* const* names,
                              int count, int flags, uikSample_t sample, const uikRect_t* r);
 qboolean UIK_CvarText(const char* label, const char* cvar, int maxLen, int flags, const uikRect_t* r);
-/* key binding row: click / Enter waits for a key, right click - default key, BACKSPACE clears */
-qboolean UIK_BindRow(const char* label, const char* command, int defaultKey, const uikRect_t* r);
+/* Click / Enter captures a key. A key cvar stores its name without rebinding. */
+qboolean UIK_KeyRow(const char* label, const char* command, int defaultKey, qboolean keyCvar, const uikRect_t* r);
 /* unbinds every key of command and binds defaultKey (<= 0: none) */
 void     UIK_BindSetDefault(const char* command, int defaultKey);
 /* key capture (uik_core.c): the next key pressed goes to the row id */

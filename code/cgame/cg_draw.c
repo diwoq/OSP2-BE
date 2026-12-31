@@ -2978,6 +2978,12 @@ qboolean CG_DrawIntermission(void)
 
 	cg.scoreBoardShowing = qfalse;
 
+	/* Suppress held scores, death auto-show and fade for every scoreboard style. */
+	if (CG_DemoPlayer_InKillcam())
+	{
+		return qfalse;
+	}
+
 	if (cg_q3compScoreboard.integer)
 	{
 		if (cgs.gametype >= GT_TEAM)

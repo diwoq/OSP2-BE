@@ -17,11 +17,6 @@ is not in the history, and the camera then stays on the victim.
 #include "superhud/superhud.h"
 #include "../ui/keycodes.h"
 
-#define KC_START_DELAY_MS   1000    /* from the death to the start of the replay */
-#define KC_PREROLL_MS       2500    /* replayed before the death */
-#define KC_POSTROLL_MS      2000    /* replayed after the death */
-#define KC_FADE_MS          250     /* to black and back, on each switch of the view */
-
 #define KC_RING_BYTES       (4 * 1024 * 1024)   /* the head of cg_sharedBuffer */
 #define KC_MAX_RECORDS      1024
 #define KC_MAX_SEEN_OBITS   16
@@ -1225,11 +1220,7 @@ void CG_KillcamAddViewWeapon(void)
 /* Behind the killer, looking at the victim. With no killer in the snapshot the view stays as it is. */
 void CG_KillcamApplyView(void)
 {
-	static const vec3_t camMins = { -6, -6, -6 };
-	static const vec3_t camMaxs = { 6, 6, 6 };
 	centity_t* killer = &cg_entities[kc_killer];
-	trace_t    trace;
-	vec3_t     eye, target, forward, right, camOrg;
 
 	cg_killcamEyesClient = -1;
 
@@ -1270,10 +1261,20 @@ void CG_KillcamApplyView(void)
 		return;
 	}
 
+	CG_KillcamChaseView(killer, cg.predictedPlayerState.origin, qfalse);
+}
+
+void CG_KillcamChaseView(centity_t* killer, const vec3_t focus, qboolean reset)
+{
+	static const vec3_t camMins = { -6, -6, -6 };
+	static const vec3_t camMaxs = { 6, 6, 6 };
+	trace_t    trace;
+	vec3_t     eye, target, forward, right, camOrg;
+
 	VectorCopy(killer->lerpOrigin, eye);
 	eye[2] += DEFAULT_VIEWHEIGHT;
 
-	VectorCopy(cg.predictedPlayerState.origin, target);
+	VectorCopy(focus, target);
 	target[2] += DEFAULT_VIEWHEIGHT + KC_CAM_HEIGHT;
 
 	VectorCopy(eye, camOrg);
@@ -1304,7 +1305,7 @@ void CG_KillcamApplyView(void)
 	CG_Trace(&trace, eye, camMins, camMaxs, camOrg, killer->currentState.number, MASK_SOLID);
 	VectorCopy(trace.endpos, cg.refdef.vieworg);
 
-	if (kc_camValid)
+	if (!reset && kc_camValid)
 	{
 		float frac = cg.frametime * KC_CAM_TURN_SPEED;
 
@@ -1736,7 +1737,7 @@ void CG_KillcamDrawFrame(void)
 	CG_FillRect(0, SCREEN_HEIGHT - KC_BAR_HEIGHT, SCREEN_WIDTH, KC_BAR_HEIGHT, barColor);
 
 	/* the icon and the word pulse as one, by live time: the replay one jumps back at its start */
-	color[3] = 0.65f + 0.35f * sin((float)(kc_liveTime % KC_LABEL_PULSE_MS) * (2.0f * M_PI / KC_LABEL_PULSE_MS));
+	color[3] = 0.65f + 0.35f * sin((float)((cg_killcamState == CG_KILLCAM_REPLAY ? kc_liveTime : cg.time) % KC_LABEL_PULSE_MS) * (2.0f * M_PI / KC_LABEL_PULSE_MS));
 
 	if (cgs.media.killcamReplayShader)
 	{

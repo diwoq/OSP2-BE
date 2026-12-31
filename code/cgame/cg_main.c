@@ -683,10 +683,14 @@ vmCvar_t        cg_teamModelFilter;
 
 vmCvar_t        cg_oldBlood;
 vmCvar_t        cg_demoPanel;
+vmCvar_t        cg_demoKillcam;
+vmCvar_t        cg_demoKillcamAuto;
+vmCvar_t        cg_demoToggleKey;
 vmCvar_t        cg_demoPanelHide;
 vmCvar_t        cg_demoSeekStep;
 vmCvar_t        cg_demoSeekSpeed;
 vmCvar_t        cg_demoMarkers;
+vmCvar_t        cg_demoUnfreezes;
 vmCvar_t        cg_demoPanelAlpha;
 vmCvar_t        cg_demoView;
 vmCvar_t        cg_newGibs;
@@ -1271,10 +1275,14 @@ cvarTable_t cvarTable[] =
 	{ &cg_teamModelFilter, "cg_teamModelFilter", "0", CVAR_ARCHIVE | CVAR_NEW, CG_LocalEventCvarChanged_cg_teamModelFilter },
 
 	{ &cg_oldBlood, "cg_oldBlood", "0", CVAR_ARCHIVE | CVAR_NEW },
+	{ &cg_demoKillcam, "cg_demoKillcam", "2", CVAR_ARCHIVE | CVAR_NEW },
+	{ &cg_demoKillcamAuto, "cg_demoKillcamAuto", "0", CVAR_ARCHIVE | CVAR_NEW },
+	{ &cg_demoToggleKey, "cg_demoToggleKey", "F12", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoPanel, "cg_demoPanel", "1", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoPanelHide, "cg_demoPanelHide", "3000", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoSeekStep, "cg_demoSeekStep", "10", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoSeekSpeed, "cg_demoSeekSpeed", "0", CVAR_ARCHIVE | CVAR_NEW },
+	{ &cg_demoUnfreezes, "cg_demoUnfreezes", "1", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoMarkers, "cg_demoMarkers", "7", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoPanelAlpha, "cg_demoPanelAlpha", "0.7", CVAR_ARCHIVE | CVAR_NEW },
 	{ &cg_demoView, "cg_demoView", "------", CVAR_ARCHIVE | CVAR_NEW },

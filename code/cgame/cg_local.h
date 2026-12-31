@@ -2801,10 +2801,14 @@ extern vmCvar_t         cg_teamModelFilter;
 
 extern vmCvar_t         cg_oldBlood;
 extern vmCvar_t         cg_demoPanel;
+extern vmCvar_t         cg_demoKillcam;
+extern vmCvar_t         cg_demoKillcamAuto;
+extern vmCvar_t         cg_demoToggleKey;
 extern vmCvar_t         cg_demoPanelHide;
 extern vmCvar_t         cg_demoSeekStep;
 extern vmCvar_t         cg_demoSeekSpeed;
 extern vmCvar_t         cg_demoMarkers;
+extern vmCvar_t         cg_demoUnfreezes;
 extern vmCvar_t         cg_demoPanelAlpha;
 extern vmCvar_t         cg_demoView;
 extern vmCvar_t         cg_newGibs;
@@ -3534,6 +3538,12 @@ void CG_KillcamHitsOnUs(const playerState_t* ps, const playerState_t* ops);
 extern qboolean cg_killcamOwnPlum;
 void CG_KillcamDraw2D(void);
 void CG_KillcamDrawFade(void);
+#define KC_START_DELAY_MS   1000    /* from the death to the start of the replay */
+#define KC_PREROLL_MS       2500    /* replayed before the death */
+#define KC_POSTROLL_MS      2000    /* replayed after the death */
+#define KC_FADE_MS          250     /* to black and back, on each switch of the view */
+
+void CG_KillcamChaseView(centity_t* killer, const vec3_t focus, qboolean reset);
 void CG_KillcamDrawFrame(void);
 void CG_AddPlayerWeaponHidden(centity_t* cent);
 const char* CG_KillcamFollowText(void);
@@ -3573,6 +3583,7 @@ qboolean CG_DemoPlayer_WantsInput(void);
 void     CG_DemoPlayer_KeyEvent(int key, qboolean down);
 void     CG_DemoPlayer_MouseEvent(int dx, int dy);
 void     CG_DemoPlayer_EscapeEvent(void);
+qboolean CG_DemoPlayer_InKillcam(void);
 qboolean CG_DemoPlayer_Following(void);
 qboolean CG_DemoPlayer_ChatHidden(void);
 qboolean CG_DemoPlayer_MutesSound(void);

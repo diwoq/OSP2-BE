@@ -38,6 +38,7 @@ typedef enum
 	BES_MODLIST,     /* installed mods, one row each, switch with confirmation */
 	BES_RECT,        /* HUD window "x y w h" + SET: layout editor (beui_layout.c), cvar = element id */
 	BES_SIZEPART,    /* one number (part 0 - W, 1 - H) of a "W H" size cvar, slider */
+	BES_KEY_CVAR,    /* a key name stored as a cvar, independent of engine bindings */
 	BES_BIND,        /* key binding: cvar = command, bit = default key */
 	BES_TTWHEEL,     /* cg_teamTaskWheelSet: icons of the set + SET, the wheel editor (beui_ttwheel.c) */
 	BES_MACCEL,      /* mouse acceleration Off / Classic / Power: cl_mouseAccel + cl_mouseAccelStyle */
@@ -87,6 +88,7 @@ typedef struct
 #define BES_SLD(l, c, mn, mx, st, f)          { BES_SLIDER, l, c, NULL, NULL, mn, mx, st, NULL, NULL, 0, f, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_SLD_EX(l, c, mn, mx, st, f, t)    { BES_SLIDER, l, c, NULL, NULL, mn, mx, st, NULL, NULL, 0, f, NULL, NULL, 0, 0, 0, 0, NULL, t }
 #define BES_SZP(l, c, p, mn, mx, st, f)       { BES_SIZEPART, l, c, NULL, NULL, mn, mx, st, NULL, NULL, 0, f, NULL, NULL, 0, 0, p, 0, NULL, NULL }
+#define BES_KEYNAME(l, c, f)                  { BES_KEY_CVAR, l, c, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_KEY(l, cmd, k, f)                 { BES_BIND, l, cmd, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, 0, 0, 0, k, NULL, NULL }
 #define BES_CMB(l, c, v, n, f)                { BES_COMBO, l, c, NULL, NULL, 0, 0, 0, v, n, ARRAY_LEN(v), f, NULL, NULL, 0, 0, 0, 0, NULL, NULL }
 #define BES_TXT(l, c, len, f)                 { BES_TEXT, l, c, NULL, NULL, 0, 0, 0, NULL, NULL, 0, f, NULL, NULL, len, 0, 0, 0, NULL, NULL }

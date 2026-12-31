@@ -45,6 +45,7 @@ typedef struct
 	byte type;           /* bdsEventType_t */
 	byte attacker;       /* client, 255 - none */
 	byte target;         /* client, 255 - none */
+	byte recordedPov;    /* original POV at the event, 255 for free spectators */
 	byte mod;            /* means of death */
 } bdsEvent_t;
 

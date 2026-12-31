@@ -14,12 +14,12 @@ Drawn with the BEL_* primitives of the BE loading screen and the menu theme
 - Input: KEYCATCH_CGAME while the panel is on. Moving the mouse shows the
   panel, it hides itself after cg_demoPanelHide ms (cg_demoPanel 1).
   Esc leaves the demo as usual, H hides and shows the panel,
-  "demopanel" gives the keys back to the binds until it is typed again.
+  cg_demoToggleKey or "demopanel" releases and restores the normal binds.
 - Time: "timescale" (Quake3e pauses a demo at 0). Seeking forward plays fast
   and muted up to the target. Seeking back is cgame's own reading of the
   demo file from a keyframe (cg_be_demorewind.c), the engine stays where it
   is. Until that index has the place, or for another demo, it restarts the
-  demo (ui_beDemo, written by the DEMOS menu) and plays fast from the start;
+  demo (ui_beDemo, from the browser or the loading UI) and plays fast from the start;
   what has to survive the restart goes through the cg_demoSeek* cvars.
 - Timeline: the demo file is read in the background (be_demoscan.c,
   BDS_EVENTS) for the duration and the obituaries.
@@ -35,6 +35,7 @@ Drawn with the BEL_* primitives of the BE loading screen and the menu theme
 #include "../ui/keycodes.h"
 #include "../be_ui/shared/be_loadscreen.h"
 #include "../be_ui/shared/be_demoscan.h"
+#include "../be_ui/shared/be_demokey.h"
 
 void CG_LoadscreenAssets(void);
 
@@ -56,7 +57,7 @@ void CG_LoadscreenAssets(void);
 #define DP_BTN_H       16.0f
 #define DP_ICON_W      22.0f    /* an icon button */
 #define DP_ICON_GAP    3.0f
-#define DP_RIGHT_W     (10.0f + DP_ICON_W * 5.0f + DP_ICON_GAP * 4.0f)   /* margin, Exit .. View */
+#define DP_RIGHT_W     (10.0f + DP_ICON_W * 5.0f + DP_ICON_GAP * 5.0f + 48.0f)   /* margin, Exit .. KillCam */
 #define DP_NAME_W      140.0f   /* the most the name gets */
 #define DP_CAM_W       56.0f    /* camera button: icon, name, arrow */
 #define DP_SCAN_BUDGET 3
@@ -70,13 +71,25 @@ static const char* const dp_speedNames[] = { "0.1x", "0.25x", "0.5x", "1x", "2x"
 typedef struct
 {
 	qboolean inited;           /* set up for this demo */
-	qboolean released;         /* H: no panel and no keys until "demopanel" */
+	qboolean released;         /* normal binds until toggled again */
+	int      toggleKey, toggleMod;
+	qboolean toggleDown, togglePending, releaseCatcher;
 	qboolean restarting;       /* "demo" sent to seek back */
 
 	char     demo[BDS_MAX_PATH];  /* as for "demo", "" unknown */
 	char     path[BDS_MAX_PATH];  /* "demos/..." for the scan */
 	qboolean scanOk;           /* the scan is of this demo */
 	int      firstSnapTime;
+
+	qboolean killMenu, rightClick;
+	int      lastPlaybackTime;
+	struct
+	{
+		qboolean active, manual, paused, resetChase;
+		int      returnTime, speedIdx, pov, cam;
+		int      victim, attacker, subject;
+		int      start, death, end;
+	} replay;
 
 	int      speedIdx;
 	qboolean paused;
@@ -661,6 +674,7 @@ qboolean CG_DemoPlayer_MutesSound(void)
 static void DP_SeekDone(void)
 {
 	dp.seekTarget = 0;
+	dp.lastPlaybackTime = 0;
 	/* the engine's fast play drops the commands it goes past: configstrings and scores from the index */
 	CG_DemoRewind_SyncAfterSeek();
 	if (dp.muted)
@@ -879,6 +893,179 @@ static void DP_SeekTo(int target)
 	trap_Cvar_Set("cg_demoSeekOrbit", va("%.1f %.1f %.1f", dp.orbitYaw, dp.orbitPitch, dp.orbitDist));
 	dp.restarting = qtrue;
 	trap_SendConsoleCommand(va("demo \"%s\"\n", dp.demo));
+}
+
+/* Freeze sends a thaw as an obituary with MOD_UNKNOWN, just as in CG_Obituary. */
+static qboolean DP_IsUnfreeze(const bdsEvent_t* ev)
+{
+	return cgs.osp.gameTypeFreeze && ev->mod == MOD_UNKNOWN &&
+	       (ev->type == BDS_EV_KILL || ev->type == BDS_EV_SUICIDE);
+}
+
+static qboolean DP_IsRecordedDeath(const bdsEvent_t* ev)
+{
+	return ev->type == BDS_EV_KILL && ev->target < MAX_CLIENTS &&
+	       ev->target == ev->recordedPov && !DP_IsUnfreeze(ev);
+}
+
+qboolean CG_DemoPlayer_InKillcam(void)
+{
+	return dp.replay.active && DP_Active();
+}
+
+/* Demo replays use the demo reader. The live KillCam ring shares its memory. */
+static const bdsEvent_t* DP_LastDeath(int time)
+{
+	int i;
+	const bdsEvent_t* events = BDS_Events();
+
+	if (dp.scanOk)
+	{
+		for (i = BDS_NumEvents() - 1; i >= 0; i--)
+		{
+			if (events[i].time <= time && DP_IsRecordedDeath(&events[i]))
+			{
+				return &events[i];
+			}
+		}
+	}
+	return NULL;
+}
+
+static void DP_EndReplay(void)
+{
+	const int back = dp.replay.returnTime;
+
+	dp.replay.active = qfalse;
+	dp.pov = dp.replay.pov;
+	dp.cam = dp.replay.cam;
+	dp.paused = dp.replay.paused;
+	dp.speedIdx = dp.replay.speedIdx;
+	dp.lastPlaybackTime = 0;
+	dp.lastActivity = trap_Milliseconds();
+	DP_CancelPendingSeek();
+	dp.seekTarget = 0;
+	/* A missing killer can end the replay before its original trigger. Never cross it twice. */
+	if (back != cg.time && (dp.replay.manual || cg.time < back))
+	{
+		/* Avoid the normal timeline's dead zone for short jumps and paused demos. */
+		if ((back < cg.time || CG_DemoRewind_Active()) && CG_DemoRewind_SeekTo(back))
+		{
+			DP_SeekDone();
+		}
+		else
+		{
+			DP_SeekTo(back);
+		}
+	}
+	if (!dp.seekTarget && !dp.pendingSeek)
+	{
+		DP_Unmute();
+	}
+}
+
+static void DP_StartReplay(const bdsEvent_t* ev, qboolean manual)
+{
+	int start, end;
+
+	dp.killMenu = qfalse;
+	if (!cg_demoKillcam.integer || !ev || !DP_IsRecordedDeath(ev))
+	{
+		DP_Status(!cg_demoKillcam.integer ? "Demo KillCam is off" : "No recorded death to replay");
+		return;
+	}
+	if (dp.replay.active || dp.seekTarget || dp.pendingSeek || dp.stepFrom)
+	{
+		return;
+	}
+	start = ev->time - KC_PREROLL_MS;
+	if (start < BDS_Info()->firstTime)
+	{
+		start = BDS_Info()->firstTime;
+	}
+	end = ev->time + KC_POSTROLL_MS;
+	if (BDS_State() == BDS_DONE && end > BDS_Info()->lastTime - 300)
+	{
+		end = BDS_Info()->lastTime - 300;
+	}
+	if (end <= start || (!CG_DemoRewind_Indexing() && !CG_DemoRewind_CanSeek(start)))
+	{
+		DP_Status("KillCam needs a seekable demo");
+		return;
+	}
+
+	dp.replay.resetChase = qtrue;
+	dp.replay.manual = manual;
+	dp.replay.returnTime = cg.time;
+	dp.replay.speedIdx = dp.speedIdx;
+	dp.replay.paused = dp.paused;
+	dp.replay.pov = dp.pov;
+	dp.replay.cam = dp.cam;
+	dp.replay.victim = ev->target;
+	dp.replay.attacker = ev->attacker;
+	dp.replay.subject = dp.replay.attacker;
+	dp.replay.start = start;
+	dp.replay.death = ev->time;
+	dp.replay.end = end;
+	dp.replay.active = qtrue;
+	dp.paused = qfalse;
+	dp.moveKeys = 0;
+	dp.rmb = dp.gearOpen = dp.camOpen = dp.playersOpen = dp.viewOpen = qfalse;
+	dp.cam = cg_demoKillcam.integer == 2 ? DP_CAM_FIRST : DP_CAM_THIRD;
+	dp.pov = dp.replay.subject;
+	DP_SeekTo(start);
+}
+
+static void DP_ReplayFrame(void)
+{
+	const int previous = dp.lastPlaybackTime;
+	const bdsEvent_t* ev;
+
+	dp.lastPlaybackTime = 0;
+	if (dp.seekTarget || dp.pendingSeek || dp.stepFrom)
+	{
+		return;
+	}
+	if (dp.replay.active)
+	{
+		if (cg.time >= dp.replay.end || !cg_demoKillcam.integer)
+		{
+			DP_EndReplay();
+			return;
+		}
+		/* Missing PVS data is normal. Use the original view until the killer appears.
+		   After the death the server may already have switched to another player. */
+		dp.pov = dp.replay.subject;
+		if (!DP_Watchable(dp.pov))
+		{
+			if (cg.time >= dp.replay.death)
+			{
+				DP_EndReplay();
+				return;
+			}
+			dp.replay.resetChase = qtrue;
+			dp.pov = dp.replay.victim;
+		}
+		if (dp.pov == DP_Recorder() || !DP_Watchable(dp.pov))
+		{
+			dp.pov = -1;
+		}
+		return;
+	}
+	if (!cg_demoKillcam.integer || !cg_demoKillcamAuto.integer || dp.paused ||
+	        dp.pov >= 0 || dp.cam == DP_CAM_FREE || dp.cam == DP_CAM_ORBIT)
+	{
+		return;
+	}
+	dp.lastPlaybackTime = cg.time;
+	if (previous && previous < cg.time)
+	{
+		ev = DP_LastDeath(cg.time - KC_START_DELAY_MS);
+		if (ev && ev->time + KC_START_DELAY_MS > previous)
+		{
+			DP_StartReplay(ev, qfalse);
+		}
+	}
 }
 
 static void DP_SeekStep(int dir)
@@ -1115,6 +1302,16 @@ void CG_DemoPlayer_ApplyView(void)
 		{
 			return;   /* not in the demo now: the recorded player's view */
 		}
+		if (dp.replay.active && dp.cam == DP_CAM_THIRD && dp.pov == dp.replay.subject &&
+		        !(cent->currentState.eFlags & EF_DEAD) && DP_Watchable(dp.replay.victim))
+		{
+			const int victim = dp.replay.victim;
+			const float* focus = victim == DP_Recorder() ? cg.predictedPlayerState.origin : cg_entities[victim].lerpOrigin;
+
+			CG_KillcamChaseView(cent, focus, dp.replay.resetChase);
+			dp.replay.resetChase = qfalse;
+			return;
+		}
 		VectorCopy(cent->lerpOrigin, org);
 		VectorCopy(cent->lerpAngles, ang);
 		org[2] += DEFAULT_VIEWHEIGHT;
@@ -1215,6 +1412,7 @@ static void DP_Init(void)
 
 	memset(&dp, 0, sizeof(dp));
 	dp.inited       = qtrue;
+	dp.toggleMod    = -1;
 	dp.appliedScale = -1.0f;
 	dp.speedIdx     = DP_SPEED_1X;
 	dp.pov          = -1;
@@ -1311,6 +1509,45 @@ static void DP_Init(void)
 	DP_VolSync();
 }
 
+/* Presses reach the active panel as events, but with normal binds in control
+   we can only poll. Changing the engine's catcher clears its held-key state.
+   Hide the panel on key-down and keep the catcher just until that key goes up
+   so a keyboard repeat cannot look like the next press. */
+static void DP_ToggleFrame(void)
+{
+	const int catcher = trap_Key_GetCatcher();
+
+	if (dp.releaseCatcher)
+	{
+		if (trap_Key_IsDown(dp.toggleKey) && catcher == KEYCATCH_CGAME)
+		{
+			return;
+		}
+		dp.releaseCatcher = qfalse;
+		trap_Key_SetCatcher(catcher & ~KEYCATCH_CGAME);
+		return;
+	}
+	if (dp.toggleMod != cg_demoToggleKey.modificationCount)
+	{
+		dp.toggleMod = cg_demoToggleKey.modificationCount;
+		dp.toggleKey = BE_DemoKeyNumber(cg_demoToggleKey.string);
+		dp.toggleDown = dp.togglePending = qfalse;
+	}
+	if (!dp.toggleKey || (catcher & ~KEYCATCH_CGAME))
+	{
+		dp.toggleDown = dp.togglePending = qfalse;
+		return;
+	}
+	if (dp.released && !catcher && trap_Key_IsDown(dp.toggleKey))
+	{
+		dp.togglePending = qtrue;
+	}
+	if (dp.togglePending)
+	{
+		CG_DemoPlayer_Toggle_f();
+	}
+}
+
 /* once a frame after the snapshots, before the view */
 void CG_DemoPlayer_Frame(void)
 {
@@ -1319,6 +1556,12 @@ void CG_DemoPlayer_Frame(void)
 	/* turned off during the demo: give the keys and the time back */
 	if (dp.inited && !dp.released && cg.demoPlayback && !cg_demoPanel.integer)
 	{
+		if (dp.replay.active)
+		{
+			DP_EndReplay();
+		}
+		dp.lastPlaybackTime = 0;
+		dp.toggleDown = dp.togglePending = dp.releaseCatcher = qfalse;
 		dp.released = qtrue;
 		DP_CancelPendingSeek();
 		dp.cam = DP_CAM_FIRST;
@@ -1345,6 +1588,7 @@ void CG_DemoPlayer_Frame(void)
 	{
 		DP_Init();
 	}
+	DP_ToggleFrame();
 	DP_ApplyView();
 
 	/* the background scan, until it is done */
@@ -1354,7 +1598,7 @@ void CG_DemoPlayer_Frame(void)
 	}
 	if (!dp.scanOk && dp.path[0] && BDS_Info()->map[0])
 	{
-		/* ui_beDemo may be of another demo when this one was started from the console */
+		/* Do not use the index if the loading UI supplied a different map. */
 		if (!Q_stricmp(va("maps/%s.bsp", BDS_Info()->map), cgs.mapname))
 		{
 			dp.scanOk = qtrue;
@@ -1385,6 +1629,11 @@ void CG_DemoPlayer_Frame(void)
 		else if (!CG_DemoRewind_Indexing())
 		{
 			DP_CancelPendingSeek();
+			if (dp.replay.active)
+			{
+				dp.replay.returnTime = cg.time;
+				DP_EndReplay();
+			}
 			DP_Status("Could not seek there");
 			DP_Unmute();
 		}
@@ -1413,6 +1662,7 @@ void CG_DemoPlayer_Frame(void)
 		}
 		return;
 	}
+	DP_ReplayFrame();
 	DP_ApplyTimescale();
 	if (cg_killcamState == CG_KILLCAM_REPLAY)
 	{
@@ -1463,6 +1713,7 @@ void CG_DemoPlayer_Shutdown(void)
 static void DP_SetHidden(qboolean hidden)
 {
 	dp.hidden = hidden;
+	dp.killMenu = qfalse;
 	dp.viewOpen = qfalse;
 	dp.camOpen = qfalse;
 	dp.gearOpen = qfalse;
@@ -1482,15 +1733,27 @@ void CG_DemoPlayer_Toggle_f(void)
 		CG_Printf("demopanel: only while a demo is played\n");
 		return;
 	}
+	if (dp.replay.active)
+	{
+		DP_EndReplay();
+	}
+	dp.lastPlaybackTime = 0;
+	dp.togglePending = qfalse;
+	dp.toggleDown = dp.toggleKey && trap_Key_IsDown(dp.toggleKey);
 	dp.released = !dp.released;
-	dp.lastActivity = trap_Milliseconds();
-	dp.hidden = qfalse;
+	dp.releaseCatcher = dp.released && dp.toggleDown && trap_Key_GetCatcher() == KEYCATCH_CGAME;
+	DP_SetHidden(qfalse);
+	dp.rightClick = dp.rmb = dp.volDrag = qfalse;
+	dp.moveKeys = 0;
 	if (dp.released)
 	{
-		trap_Key_SetCatcher(trap_Key_GetCatcher() & ~KEYCATCH_CGAME);
+		if (!dp.releaseCatcher)
+		{
+			trap_Key_SetCatcher(trap_Key_GetCatcher() & ~KEYCATCH_CGAME);
+		}
 		dp.cam = DP_CAM_FIRST;
 		dp.pov = -1;
-		CG_Printf("Demo panel off, the keys are back to the binds: ^3demopanel^7 turns it on again\n");
+		CG_Printf("Demo controls off. ^3%s^7 restores them.\n", dp.toggleKey ? cg_demoToggleKey.string : "demopanel");
 	}
 }
 
@@ -1527,6 +1790,10 @@ const char* CG_DemoPlayer_FollowText(void)
 	if (client < 0)
 	{
 		return "Free camera";
+	}
+	if (dp.replay.active)
+	{
+		return va("killcam ^7%s", cgs.clientinfo[dp.replay.attacker].name);
 	}
 	return va("Following ^7%s", cgs.clientinfo[client].name);
 }
@@ -1576,6 +1843,23 @@ void CG_DemoPlayer_KeyEvent(int key, qboolean down)
 
 	dp.lastActivity = trap_Milliseconds();
 
+	if (dp.toggleKey && key == dp.toggleKey)
+	{
+		if (down && !dp.toggleDown)
+		{
+			dp.togglePending = qtrue;
+		}
+		dp.toggleDown = down;
+		return;
+	}
+
+	/* Explicit demopanel binds remain usable too. */
+	if (down && DP_KeyIs(key, "demopanel"))
+	{
+		trap_SendConsoleCommand("demopanel\n");
+		return;
+	}
+
 	if (key == K_MOUSE1)
 	{
 		if (down)
@@ -1600,6 +1884,11 @@ void CG_DemoPlayer_KeyEvent(int key, qboolean down)
 	}
 	if (key == K_MOUSE2)
 	{
+		if (down && !dp.hidden && dp.overPanel)
+		{
+			dp.rightClick = qtrue;
+			return;
+		}
 		dp.rmb = down;
 		return;
 	}
@@ -1627,13 +1916,13 @@ void CG_DemoPlayer_KeyEvent(int key, qboolean down)
 	}
 	if (DP_KeyIs(key, "+scores"))
 	{
-		if (down)
-		{
-			CG_ScoresDown_f();
-		}
-		else
+		if (!down)
 		{
 			CG_ScoresUp_f();
+		}
+		else if (!dp.replay.active)
+		{
+			CG_ScoresDown_f();
 		}
 		return;
 	}
@@ -1648,6 +1937,11 @@ void CG_DemoPlayer_KeyEvent(int key, qboolean down)
 		return;
 	}
 
+	if (dp.replay.active && key != K_SPACE && key != 'p' && key != K_UPARROW &&
+	        key != K_DOWNARROW && key != 'h' && key != 'H')
+	{
+		return;
+	}
 	switch (key)
 	{
 		case K_SPACE:
@@ -1934,6 +2228,44 @@ static qboolean DP_IconButton(float x, float y, float w, dpIcon_t icon, qboolean
 	return DP_TakeClick(x, y, w, DP_BTN_H);
 }
 
+static void DP_DrawToggleKey(float x, float y, float w, const char* key)
+{
+	const float cy = y + DP_BTN_H * 0.5f;
+	const qboolean hot = DP_Hover(x, y, w, DP_BTN_H);
+	char caption[32];
+	int len;
+	vec4_t c;
+
+	/* Open padlock followed by the configured key. */
+	DP_Color(c, dp.title, 1.0f);
+	BEL_Fill(x + 2, cy - 1, 8, 6, c);
+	BEL_Fill(x + 3, cy - 5, 1, 4, c);
+	BEL_Fill(x + 4, cy - 6, 4, 1, c);
+	BEL_Fill(x + 8, cy - 5, 1, 2, c);
+	Q_strncpyz(caption, key, sizeof(caption));
+	len = strlen(caption);
+	if (BEL_TextWidth(caption, BEL_SMALL) > w - 18)
+	{
+		do
+		{
+			caption[--len] = 0;
+		} while (len > 1 && BEL_TextWidth(caption, BEL_SMALL) + BEL_TextWidth("...", BEL_SMALL) > w - 18);
+		Q_strcat(caption, sizeof(caption), "...");
+	}
+	DP_Color(c, dp.accent, hot ? 0.85f : 0.45f);
+	BEL_Pill(x + 12, cy - 6, w - 12, 12, c);
+	DP_Color(c, dp.title, 1.0f);
+	DP_TextCenter(x + (w + 12) * 0.5f, cy, caption, BEL_SMALL, c);
+	if (hot)
+	{
+		DP_Tip(x + w * 0.5f, y - 8, va("Release controls (^3%s^7)", key));
+	}
+	if (DP_TakeClick(x, y, w, DP_BTN_H))
+	{
+		CG_DemoPlayer_Toggle_f();
+	}
+}
+
 /* the marker the cursor is over, for the tooltip */
 static const bdsEvent_t* dp_hoverEvent;
 
@@ -1946,7 +2278,9 @@ static void DP_DrawTimeline(float x, float y, float w)
 	float tx, tw, px;
 	vec4_t c;
 	const bdsEvent_t* ev;
-	const int pov = DP_PovClient();
+	static const vec4_t thawed = {0.25f, 0.95f, 0.45f, 1.0f};
+	static const vec4_t rescued = {0.25f, 0.75f, 1.0f, 1.0f};
+	int pov;
 	const int marks = cg_demoMarkers.integer;
 
 	DP_Span(&first, &last, &exact);
@@ -2002,13 +2336,25 @@ static void DP_DrawTimeline(float x, float y, float w)
 			const float* base;
 			float a;
 
-			if (ev->type == BDS_EV_KILL && ev->attacker == pov && (marks & 1))
+			pov = dp.pov < 0 ? ev->recordedPov : dp.pov;
+			if (DP_IsUnfreeze(ev))
+			{
+				if (!cg_demoUnfreezes.integer || pov >= MAX_CLIENTS || (ev->attacker != pov && ev->target != pov))
+				{
+					continue;
+				}
+				base = ev->attacker == pov ? thawed : rescued;
+				mh = 8.0f;
+				a = 1.0f;
+			}
+			else if (ev->type == BDS_EV_KILL && ev->attacker == pov && (marks & 1))
 			{
 				base = dp.select;
 				mh   = 10.0f;
 				a    = 1.0f;
 			}
-			else if ((ev->type == BDS_EV_KILL || ev->type == BDS_EV_SUICIDE) && ev->target == pov && (marks & 2))
+			else if ((ev->type == BDS_EV_KILL || ev->type == BDS_EV_SUICIDE) &&
+			         pov < MAX_CLIENTS && ev->target == pov && (marks & 2))
 			{
 				base = dp.text;
 				mh   = 6.0f;
@@ -2059,10 +2405,19 @@ static void DP_DrawTimeline(float x, float y, float w)
 		if (dp_hoverEvent)
 		{
 			t = dp_hoverEvent->time;
-			switch (dp_hoverEvent->type)
+			pov = dp.pov < 0 ? dp_hoverEvent->recordedPov : dp.pov;
+			if (DP_IsUnfreeze(dp_hoverEvent))
+			{
+				tip = dp_hoverEvent->attacker == pov ? va("%s  ^7unfroze %s", DP_Time(t - first), DP_Name(dp_hoverEvent->target))
+				      : dp_hoverEvent->attacker < MAX_CLIENTS ? va("%s  ^7unfrozen by %s", DP_Time(t - first), DP_Name(dp_hoverEvent->attacker))
+				      : va("%s  ^7unfrozen", DP_Time(t - first));
+			}
+			else switch (dp_hoverEvent->type)
 			{
 				case BDS_EV_KILL:
-					tip = dp_hoverEvent->attacker == pov ? va("%s  ^7fragged %s", DP_Time(t - first), DP_Name(dp_hoverEvent->target))
+					tip = DP_IsRecordedDeath(dp_hoverEvent) && dp_hoverEvent->target == pov ?
+					      va("%s  ^7killed by %s  ^3RMB: KillCam", DP_Time(t - first), DP_Name(dp_hoverEvent->attacker))
+					      : dp_hoverEvent->attacker == pov ? va("%s  ^7fragged %s", DP_Time(t - first), DP_Name(dp_hoverEvent->target))
 					      : va("%s  ^7killed by %s", DP_Time(t - first), DP_Name(dp_hoverEvent->attacker));
 					break;
 				case BDS_EV_SUICIDE:
@@ -2087,7 +2442,12 @@ static void DP_DrawTimeline(float x, float y, float w)
 		DP_Color(c, dp.text, 1.0f);
 		BEL_Text(px + 5.0f, y - 8.0f, tip, BEL_SMALL, c, BEL_LEFT);
 
-		if (DP_TakeClick(tx - 4.0f, y, tw + 8.0f, h))
+		if (dp.rightClick && dp_hoverEvent && DP_IsRecordedDeath(dp_hoverEvent) &&
+		        (dp.pov < 0 || dp_hoverEvent->target == dp.pov))
+		{
+			DP_StartReplay(dp_hoverEvent, qtrue);
+		}
+		else if (DP_TakeClick(tx - 4.0f, y, tw + 8.0f, h))
 		{
 			/* a frag: a moment before it */
 			DP_SeekTo(dp_hoverEvent ? t - 3000 : t);
@@ -2176,7 +2536,7 @@ static void DP_DrawGear(float right, float bottom)
 {
 	static const char hint[] = "More: Settings > Demo playback";
 	const float rowH = 16.0f;
-	const float h = rowH * 4.0f + 2.0f * 3.0f + 32.0f;
+	const float h = rowH * 5.0f + 2.0f * 4.0f + 32.0f;
 	float w = BEL_TextWidth(hint, BEL_SMALL) + 20.0f;
 	float x, y, ry;
 	vec4_t c;
@@ -2199,6 +2559,11 @@ static void DP_DrawGear(float right, float bottom)
 	if (DP_Button(x + 6.0f, ry, w - 12.0f, (marks & 2) ? "Deaths: on" : "Deaths: off", (marks & 2) != 0))
 	{
 		trap_Cvar_Set("cg_demoMarkers", va("%d", marks ^ 2));
+	}
+	ry += rowH + 2.0f;
+	if (DP_Button(x + 6.0f, ry, w - 12.0f, cg_demoUnfreezes.integer ? "Unfreezes: on" : "Unfreezes: off", cg_demoUnfreezes.integer))
+	{
+		trap_Cvar_Set("cg_demoUnfreezes", cg_demoUnfreezes.integer ? "0" : "1");
 	}
 	ry += rowH + 2.0f;
 	if (DP_Button(x + 6.0f, ry, w - 12.0f, (marks & 4) ? "Match marks: on" : "Match marks: off", (marks & 4) != 0))
@@ -2532,12 +2897,97 @@ static void DP_DrawPlayers(float cx, float bottom)
 	}
 }
 
+static void DP_DrawKillMenu(float right, float bottom)
+{
+	const float x = right - 148.0f;
+	const float y = bottom - 64.0f;
+	const int mode = cg_demoKillcam.integer;
+
+	DP_PopupBack(x, y, 148.0f, 64.0f);
+	if (DP_Button(x + 6, y + 6, 136, cg_demoKillcamAuto.integer ? "Auto KillCam: on" : "Auto KillCam: off", cg_demoKillcamAuto.integer))
+	{
+		trap_Cvar_Set("cg_demoKillcamAuto", cg_demoKillcamAuto.integer ? "0" : "1");
+	}
+	if (DP_Button(x + 6, y + 24, 136, mode == 2 ? "Camera: first person" : mode == 1 ? "Camera: third person" : "KillCam: off", mode != 0))
+	{
+		trap_Cvar_Set("cg_demoKillcam", mode == 2 ? "1" : mode == 1 ? "0" : "2");
+	}
+	if (DP_Button(x + 6, y + 42, 136, "Replay Last Death", qfalse))
+	{
+		DP_StartReplay(DP_LastDeath(cg.time), qtrue);
+	}
+}
+
+static void DP_DrawReplay(void)
+{
+	const float y = BEL_YMax() - 32.0f;
+	const float x = dp.hidden ? 275.0f : 351.0f;
+	const float alpha = dp.alpha;
+	const int remaining = dp.replay.end - cg.time;
+	vec4_t fade = {0, 0, 0, 0};
+
+	dp.alpha = 1.0f;
+	CG_KillcamDrawFrame();
+	if (!dp.pendingSeek && !dp.seekTarget && !dp.paused)
+	{
+		int edge = cg.time - dp.replay.start;
+		if (remaining < edge)
+		{
+			edge = remaining;
+		}
+		if (edge < KC_FADE_MS)
+		{
+			fade[3] = Com_Clamp(0, 1, 1.0f - (float)edge / KC_FADE_MS);
+			CG_FillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, fade);
+		}
+	}
+	if (!dp.hidden)
+	{
+		if (DP_IconButton(199, y, 26, dp.paused ? DP_ICON_PLAY : DP_ICON_PAUSE, dp.paused, dp.paused ? "Play (^3Space^7)" : "Pause (^3Space^7)"))
+		{
+			dp.paused = !dp.paused;
+		}
+		if (DP_Button(235, y, 20, "-", qfalse))
+		{
+			DP_SetSpeed(dp.speedIdx - 1);
+		}
+		if (DP_Button(257, y, 44, dp_speedNames[dp.speedIdx], qfalse))
+		{
+			DP_SetSpeed(DP_SPEED_1X);
+		}
+		if (DP_Button(303, y, 20, "+", qfalse))
+		{
+			DP_SetSpeed(dp.speedIdx + 1);
+		}
+	}
+	if (DP_Button(x, y, 90, "Skip KillCam", qtrue))
+	{
+		DP_EndReplay();
+	}
+	dp.alpha = alpha;
+}
+
+static void DP_DrawCursor(void)
+{
+	if (!((dp.cam == DP_CAM_FREE || dp.cam == DP_CAM_ORBIT) && dp.rmb) && !(trap_Key_GetCatcher() & KEYCATCH_UI))
+	{
+		const float cs = 32.0f * cgs.screenXScale_Old;
+		trap_R_SetColor(NULL);
+		trap_R_DrawStretchPic(dp.curX - cs * 0.5f, dp.curY - cs * 0.5f, cs, cs, 0, 0, 1, 1, cgs.media.cursor);
+	}
+}
+
 void CG_DemoPlayer_Draw(void)
 {
 	const int now = trap_Milliseconds();
 	float x0, x1, y, x, w, target;
 	float panelTop, nameW, cx, transportLeft, nameCx = 0.0f, camCx = 0.0f, gearRight = 0.0f, viewRight = 0.0f;
-	float volX, btnY;
+	float volX, btnY, camW;
+	char toggleName[32];
+	float toggleW = 0, rightW = DP_RIGHT_W;
+	const float transportBack = 13.0f + 2.0f + DP_ICON_W + 2.0f + 32.0f + 2.0f + DP_ICON_W;
+	const float playerButtons = 30.0f + 18.0f + 2.0f + 22.0f;
+	const float minName = 16.0f;
 	qboolean clickUsed, volOpen, volClick = qfalse;
 	vec4_t bg, border, c;
 	qboolean visible;
@@ -2557,7 +3007,7 @@ void CG_DemoPlayer_Draw(void)
 		DP_VolSync();
 	}
 
-	visible = !dp.hidden && (cg_demoPanel.integer == 2 || dp.volDrag || now - dp.volShownTime < DP_VOL_LINGER || dp.gearOpen || dp.viewOpen || dp.playersOpen || dp.camOpen || dp.seekTarget || dp.pendingSeek || dp.overPanel ||
+	visible = !dp.hidden && (cg_demoPanel.integer == 2 || dp.volDrag || now - dp.volShownTime < DP_VOL_LINGER || dp.killMenu || dp.gearOpen || dp.viewOpen || dp.playersOpen || dp.camOpen || dp.seekTarget || dp.pendingSeek || dp.overPanel ||
 	          now - dp.lastActivity < (cg_demoPanelHide.integer > 0 ? cg_demoPanelHide.integer : 3000));
 	target = visible ? 1.0f : 0.0f;
 	if (dp.alpha < target)
@@ -2570,9 +3020,9 @@ void CG_DemoPlayer_Draw(void)
 	}
 
 	/* a click while hidden only shows the panel */
-	if (dp.alpha < 0.5f)
+	if (dp.alpha < 0.5f && !dp.replay.active)
 	{
-		dp.click = qfalse;
+		dp.rightClick = dp.click = qfalse;
 	}
 
 	/* status line (seek progress, messages) */
@@ -2590,8 +3040,16 @@ void CG_DemoPlayer_Draw(void)
 		DP_TextCenter(320.0f, BEL_YMax() - DP_PANEL_H - 31.0f, label, BEL_NORMAL, dp.text);
 	}
 
+	if (dp.replay.active)
+	{
+		DP_DrawReplay();
+		dp.click = dp.rightClick = qfalse;
+		DP_DrawCursor();
+		return;
+	}
 	if (dp.alpha <= 0.0f)
 	{
+		dp.rightClick = qfalse;
 		dp.overPanel = qfalse;
 		return;
 	}
@@ -2608,10 +3066,20 @@ void CG_DemoPlayer_Draw(void)
 	/* transport in the middle, play / pause on the center of the bar, the volume after the speed; when the
 	   screen is narrow it all moves left of the right group, the name gets less */
 	panelTop = y;
-	cx = (x0 + x1) * 0.5f;
-	if (cx + DP_VOL_OFS + DP_ICON_W > x1 - DP_RIGHT_W - 6.0f)
+	if (dp.toggleKey)
 	{
-		cx = x1 - DP_RIGHT_W - 6.0f - DP_VOL_OFS - DP_ICON_W;
+		const float minLeft = 10 + playerButtons + minName + DP_ICON_W + 4;
+		const float maxKey = x1 - x0 - minLeft - transportBack - DP_VOL_OFS - DP_ICON_W - 6 - rightW - DP_ICON_GAP;
+
+		Q_strncpyz(toggleName, BE_DemoKeyName(dp.toggleKey), sizeof(toggleName));
+		Q_strupr(toggleName);
+		toggleW = Com_Clamp(26, maxKey, BEL_TextWidth(toggleName, BEL_SMALL) + 18);
+		rightW += toggleW + DP_ICON_GAP;
+	}
+	cx = (x0 + x1) * 0.5f;
+	if (cx + DP_VOL_OFS + DP_ICON_W > x1 - rightW - 6.0f)
+	{
+		cx = x1 - rightW - 6.0f - DP_VOL_OFS - DP_ICON_W;
 	}
 	volX = cx + DP_VOL_OFS;
 	btnY = y + 32.0f;
@@ -2647,13 +3115,14 @@ void CG_DemoPlayer_Draw(void)
 
 	/* timeline */
 	DP_DrawTimeline(x0 + 10.0f, y + 6.0f, x1 - x0 - 20.0f);
+	dp.rightClick = qfalse;
 	if (volClick)
 	{
 		dp.click = qtrue;
 	}
 
 	y = btnY;
-	x = cx - 13.0f - 2.0f - DP_ICON_W - 2.0f - 32.0f - 2.0f - DP_ICON_W;
+	x = cx - transportBack;
 	transportLeft = x;
 	if (DP_IconButton(x, y, DP_ICON_W, DP_ICON_START, qfalse, "To the start (^3Home^7)"))
 	{
@@ -2729,9 +3198,12 @@ void CG_DemoPlayer_Draw(void)
 	/* left: player and camera, the name takes what is left before the transport */
 	x = x0 + 10.0f;
 	{
-		const float rest = 30.0f + 18.0f + 2.0f + 22.0f + DP_CAM_W;   /* Rec, <, after the name, >, camera */
+		const float room = transportLeft - x - playerButtons;
 
-		nameW = Com_Clamp(32.0f, DP_NAME_W, transportLeft - 10.0f - x - rest);
+		/* On 4:3 keep the camera button clear of the transport controls. */
+		camW = room - DP_CAM_W < 42.0f ? DP_ICON_W : DP_CAM_W;
+
+		nameW = Com_Clamp(minName, DP_NAME_W, room - 10.0f - camW);
 	}
 
 	/* player: back to the recorder's own view, lit while it is not his */
@@ -2783,22 +3255,24 @@ void CG_DemoPlayer_Draw(void)
 	/* camera: one button, the popup has them all */
 	{
 		static const char* const camNames[] = { "1st", "3rd", "Free", "Orbit" };
-		const qboolean hot = DP_Hover(x, y, DP_CAM_W, DP_BTN_H);
+		const qboolean hot = DP_Hover(x, y, camW, DP_BTN_H);
 		vec4_t hb, fg;
 
 		DP_Color(hb, dp.accent, dp.camOpen ? (hot ? 0.85f : 0.65f) : (hot ? 0.40f : 0.18f));
-		BEL_Pill(x, y, DP_CAM_W, DP_BTN_H, hb);
+		BEL_Pill(x, y, camW, DP_BTN_H, hb);
 		DP_Color(fg, dp.camOpen || hot ? dp.title : dp.text, 1.0f);
-		DP_Icon(DP_ICON_CAMERA, x + 9.0f, y + DP_BTN_H * 0.5f, 12.0f, fg);
-		/* the name in the middle between the icon and the arrow */
-		DP_TextCenter(x + (16.0f + DP_CAM_W - 14.0f) * 0.5f, y + DP_BTN_H * 0.5f, camNames[dp.cam], BEL_NORMAL, fg);
-		DP_Icon(DP_ICON_ARROW, x + DP_CAM_W - 8.0f, y + DP_BTN_H * 0.5f, 8.0f, fg);
-		camCx = x + DP_CAM_W * 0.5f;
+		DP_Icon(DP_ICON_CAMERA, x + (camW == DP_CAM_W ? 9.0f : camW * 0.5f), y + DP_BTN_H * 0.5f, 12.0f, fg);
+		if (camW == DP_CAM_W)
+		{
+			DP_TextCenter(x + (16.0f + camW - 14.0f) * 0.5f, y + DP_BTN_H * 0.5f, camNames[dp.cam], BEL_NORMAL, fg);
+			DP_Icon(DP_ICON_ARROW, x + camW - 8.0f, y + DP_BTN_H * 0.5f, 8.0f, fg);
+		}
+		camCx = x + camW * 0.5f;
 		if (hot)
 		{
 			DP_Tip(camCx, y - 8.0f, "Camera (^31^7 - ^34^7)");
 		}
-		if (DP_TakeClick(x, y, DP_CAM_W, DP_BTN_H))
+		if (DP_TakeClick(x, y, camW, DP_BTN_H))
 		{
 			dp.camOpen = !dp.camOpen;
 			dp.playersOpen = qfalse;
@@ -2807,7 +3281,7 @@ void CG_DemoPlayer_Draw(void)
 		}
 	}
 
-	/* right group, from the right: Exit, Menu, Hide, Settings, View (DP_RIGHT_W in all); chat is in View */
+	/* Right to left: Exit, Menu, Hide, Settings, optional toggle, View, KillCam. */
 	x = x1 - 10.0f - DP_ICON_W;
 	if (DP_IconButton(x, y, DP_ICON_W, DP_ICON_EXIT, qfalse, "Leave the demo"))
 	{
@@ -2832,6 +3306,11 @@ void CG_DemoPlayer_Draw(void)
 		dp.camOpen = qfalse;
 	}
 	gearRight = x + DP_ICON_W;
+	if (toggleW > 0)
+	{
+		x -= DP_ICON_GAP + toggleW;
+		DP_DrawToggleKey(x, y, toggleW, toggleName);
+	}
 	x -= DP_ICON_GAP + DP_ICON_W;
 	if (DP_IconButton(x, y, DP_ICON_W, DP_ICON_VIEW, dp.viewOpen, "View: HUD, chat and more in demos"))
 	{
@@ -2841,10 +3320,24 @@ void CG_DemoPlayer_Draw(void)
 		dp.camOpen = qfalse;
 	}
 	viewRight = x + DP_ICON_W;
+	x -= DP_ICON_GAP + 48.0f;
+	if (DP_Button(x, y, 48, "KillCam", dp.killMenu))
+	{
+		dp.killMenu = !dp.killMenu;
+		dp.gearOpen = dp.viewOpen = dp.playersOpen = dp.camOpen = qfalse;
+	}
+	if (dp.gearOpen || dp.viewOpen || dp.playersOpen || dp.camOpen)
+	{
+		dp.killMenu = qfalse;
+	}
 
 	/* popups over everything; the buttons that open them took their click already */
 	clickUsed = !dp.click;
 	dp_overPopup = qfalse;
+	if (dp.killMenu)
+	{
+		DP_DrawKillMenu(x + 48, panelTop - 4.0f);
+	}
 	if (dp.gearOpen)
 	{
 		DP_DrawGear(gearRight, panelTop - 4.0f);
@@ -2869,6 +3362,7 @@ void CG_DemoPlayer_Draw(void)
 	/* a click that nothing took closes them */
 	if (!clickUsed && dp.click && !dp_overPopup)
 	{
+		dp.killMenu = qfalse;
 		dp.gearOpen = qfalse;
 		dp.viewOpen = qfalse;
 		dp.playersOpen = qfalse;
@@ -2886,11 +3380,5 @@ void CG_DemoPlayer_Draw(void)
 
 	dp.click = qfalse;
 
-	/* cursor */
-	if (!((dp.cam == DP_CAM_FREE || dp.cam == DP_CAM_ORBIT) && dp.rmb) && !(trap_Key_GetCatcher() & KEYCATCH_UI))
-	{
-		const float cs = 32.0f * cgs.screenXScale_Old;
-		trap_R_SetColor(NULL);
-		trap_R_DrawStretchPic(dp.curX - cs * 0.5f, dp.curY - cs * 0.5f, cs, cs, 0, 0, 1, 1, cgs.media.cursor);
-	}
+	DP_DrawCursor();
 }
