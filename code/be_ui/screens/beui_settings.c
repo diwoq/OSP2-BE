@@ -299,7 +299,7 @@ static void BES_Unfold(void)
 		return;
 	}
 	k = (float)(uis.realtime - bes.fracStart) / BES_UNFOLD_MS;
-	if (k >= 1.0f || k < 0.0f)
+	if (k >= 1.0f || k < 0.0f || !ui_menuFade.integer)
 	{
 		k = 1.0f;
 		bes.fracStart = 0;

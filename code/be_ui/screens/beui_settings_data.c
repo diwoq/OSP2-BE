@@ -1300,6 +1300,8 @@ const beuiSetting_t beui_settings[] =
 	BES_CMB("Background", "ui_menuBgStyle", v_ui_menubgstyle, n_ui_menubgstyle, 0),
 	BES_SLD_EX("Darken background", "ui_menuDarken", 0.0f, 1.0f, 0.05f, 0, beui_traits_mathPercentage),
 	BES_SLD("In-game blur", "ui_menuBlur", 0.0f, 64.0f, 1.0f, 0),
+	BES_CHK("Menu fades", "ui_menuFade", 0),
+	BES_CHK("Loading screen fade", "cg_loadingFade", 0),
 	BES_CHK("Favourite servers in main menu", "be_mainMenuFavs", 0),
 	BES_CHK("Solo (single player) in main menu", "be_mainMenuSolo", 0),
 	BES_CMB("Play opens", "be_browserStartTab", v_be_browserstarttab, n_be_browserstarttab, 0),

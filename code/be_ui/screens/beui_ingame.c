@@ -300,7 +300,7 @@ void BEUI_OpenInGameMenu(void)
 	/* same cursor placement as the classic in-game menu */
 	uis.cursorx = 319.0f;
 	uis.cursory = 80.0f;
-	beui_ingameFading = qtrue;
+	beui_ingameFading = ui_menuFade.integer ? qtrue : qfalse;
 	beui_ingameFirstFrame = qtrue;
 	beui_ingameFadeMs = 0;
 	beui_ingameFadeLast = -1;

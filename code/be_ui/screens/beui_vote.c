@@ -1575,6 +1575,7 @@ void BEUI_DrawActiveVote(qboolean opening)
 	v.start = start;
 	v.last = now;
 	if (dt > BEUI_INGAME_FADE_DT) dt = BEUI_INGAME_FADE_DT;
+	if (!ui_menuFade.integer) dt = BEUI_INGAME_FADE_MS;   /* the whole way in one frame */
 	v.open += (start || result ? dt : -dt) / (float)BEUI_INGAME_FADE_MS;
 	if (v.open > 1) v.open = 1;
 	if (v.open <= 0) v.open = 0;

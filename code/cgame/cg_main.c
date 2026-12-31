@@ -226,6 +226,7 @@ vmCvar_t           cg_enemyLightningOpaque;
 vmCvar_t           cg_lightningTrail;
 vmCvar_t           cg_lightningTrailTime;
 vmCvar_t           cg_lightningTrailWidth;
+vmCvar_t           cg_loadingFade;
 vmCvar_t           cg_MaxlocationWidth;
 vmCvar_t           cg_muzzleFlash;
 vmCvar_t           cg_nochatbeep;
@@ -846,6 +847,7 @@ cvarTable_t cvarTable[] =
 	{ &cg_lightningTrail, "cg_lightningTrail", "0", CVAR_ARCHIVE },
 	{ &cg_lightningTrailTime, "cg_lightningTrailTime", "2000", CVAR_ARCHIVE },
 	{ &cg_lightningTrailWidth, "cg_lightningTrailWidth", "0.5", CVAR_ARCHIVE },
+	{ &cg_loadingFade, "cg_loadingFade", "1", CVAR_ARCHIVE },
 	{ &cg_MaxlocationWidth, "cg_MaxlocationWidth", "16", CVAR_ARCHIVE },
 	{ &cg_muzzleFlash, "cg_muzzleFlash", "1", CVAR_ARCHIVE },
 	{ &cg_nochatbeep, "cg_noChatBeep", "0", CVAR_ARCHIVE },
