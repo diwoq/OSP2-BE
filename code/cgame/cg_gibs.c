@@ -1146,7 +1146,7 @@ void CG_GibsHitBlood(const vec3_t point, int victim, int weapon)
 	vec4_t          color;
 	int             drops;
 
-	if (cg_newGibs.integer != 1)
+	if (!com_blood.integer || cg_newGibs.integer != 1)
 	{
 		return;
 	}
@@ -1216,7 +1216,7 @@ void CG_GibsRailBlood(vec3_t from, vec3_t to, int shooter)
 	float               top;
 	int                 i, legs;
 
-	if (cg_newGibs.integer != 1)
+	if (!com_blood.integer || cg_newGibs.integer != 1)
 	{
 		return;
 	}
@@ -1263,7 +1263,7 @@ void CG_GibsRailHit(vec3_t from, vec3_t to, int victim)
 	float           top;
 	int             legs;
 
-	if (cg_newGibs.integer != 1)
+	if (!com_blood.integer || cg_newGibs.integer != 1)
 	{
 		return;
 	}
