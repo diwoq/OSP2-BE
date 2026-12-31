@@ -1277,3 +1277,14 @@ SuperHUD:
 29.12.2026 be v1.11f
 + cg_killCamMyModel - custom model and sounds in first-person Killcam
 + cg_lightningOpaque, cg_teamLightningOpaque, cg_enemyLightningOpaque - LG beam opacity
+
+31.12.2026 be v1.11g
+* Demo player:
+  + cg_demoKillcam - 0 off, 1 third-person, 2 first-person
+  + cg_demoKillcamAuto - automatic Killcam on death
+  + cg_demoToggleKey - toggle demo controls (F12)
+  + Unfreeze markers on the timeline
+  + Timeline and rewind for console-launched demos
+* Demo browser:
+  * Folder limit raised to 4096 entries
+  * Fixed date sorting and jumping rows during scans
