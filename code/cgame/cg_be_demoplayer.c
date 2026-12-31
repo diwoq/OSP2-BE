@@ -863,7 +863,7 @@ static void DP_SeekTo(int target)
 	if (!dp.demo[0])
 	{
 		DP_Unmute();
-		DP_Status("Seeking back works for demos started from the DEMOS menu");
+		DP_Status("Demo file unavailable for rewind. Try opening it from DEMOS.");
 		return;
 	}
 	trap_Cvar_Set("cg_demoSeekActive", "1");
@@ -1231,10 +1231,17 @@ static void DP_Init(void)
 
 	trap_Cvar_VariableStringBuffer("ui_beDemo", dp.demo, sizeof(dp.demo));
 	trap_Cvar_VariableStringBuffer("cg_demoSeekActive", buf, sizeof(buf));
-	if (atoi(buf) && !dp.demo[0])
+	if (atoi(buf))
 	{
 		trap_Cvar_VariableStringBuffer("cg_demoSeekDemo", dp.demo, sizeof(dp.demo));
-		trap_Cvar_Set("ui_beDemo", dp.demo);
+	}
+	/* Consume the launch path once, including when another demo starts directly.
+	   The restart fallback below quotes this relative filename in a console command. */
+	trap_Cvar_Set("ui_beDemo", "");
+	if (strlen(dp.demo) + 6 >= sizeof(dp.path) || strchr(dp.demo, '"') ||
+	        strchr(dp.demo, '\r') || strchr(dp.demo, '\n') || strstr(dp.demo, "..") || strchr(dp.demo, ':'))
+	{
+		dp.demo[0] = 0;
 	}
 	if (dp.demo[0])
 	{
@@ -1242,6 +1249,7 @@ static void DP_Init(void)
 		if (!BDS_Begin(dp.path, BDS_EVENTS))
 		{
 			dp.path[0] = 0;
+			dp.demo[0] = 0;
 		}
 		else
 		{

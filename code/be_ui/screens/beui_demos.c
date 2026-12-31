@@ -815,6 +815,113 @@ static void BDM_Enter(const beuiDemoEntry_t* e)
 	trap_S_StartLocalSound(menu_move_sound, CHAN_LOCAL_SOUND);
 }
 
+/* At UI init the browser's name buffer is free. Keep a queue of folders in its
+   first half and the current listing in the second. Only probe the requested
+   filename, never scan the contents of the other demos. */
+static qboolean BDM_DemoExists(const char* path)
+{
+	fileHandle_t f;
+	int size = trap_FS_FOpenFile(path, &f, FS_READ);
+
+	if (!f)
+	{
+		return qfalse;
+	}
+	trap_FS_FCloseFile(f);
+	return size > 0;
+}
+
+static void BDM_FindDemoFolder(const char* name)
+{
+	const int half = sizeof(bdm_names) / 2;
+	char* list = bdm_names + half;
+	char path[BDS_MAX_PATH], found[BDS_MAX_PATH];
+	int head = 0, tail = 6, budget = 256;
+
+	found[0] = 0;
+	Q_strncpyz(bdm_names, "demos", half);
+	while (head < tail && budget-- > 0)
+	{
+		const char* dir = bdm_names + head;
+		const char* sub = list;
+		int n = trap_FS_GetFileList(dir, "/", list, half);
+
+		head += strlen(dir) + 1;
+		for (; n > 0; n--, sub += strlen(sub) + 1)
+		{
+			const int len = strlen(dir) + 1 + strlen(sub);
+
+			if (!sub[0] || !strcmp(sub, ".") || !strcmp(sub, "..") || len + 1 + strlen(name) >= sizeof(path))
+			{
+				continue;
+			}
+			if (tail + len + 1 > half)
+			{
+				return;
+			}
+			Com_sprintf(bdm_names + tail, half - tail, "%s/%s", dir, sub);
+			Com_sprintf(path, sizeof(path), "%s/%s", bdm_names + tail, name);
+			tail += len + 1;
+			if (BDM_DemoExists(path))
+			{
+				if (found[0])
+				{
+					return;   /* ambiguous basename: do not index the wrong recording */
+				}
+				Q_strncpyz(found, path + 6, sizeof(found));
+			}
+		}
+	}
+	if (head == tail && found[0])
+	{
+		trap_Cvar_Set("ui_beDemo", found);
+	}
+}
+
+/* Quake3e reloads the UI before cgame. Its servername is the resolved demo
+   filename without the folder. The DEMOS menu already knows the full path. */
+void BEUI_LoadingDemo(void)
+{
+	static uiClientState_t cs;
+	char path[BDS_MAX_PATH], pending[BDS_MAX_PATH];
+	const char* ext;
+	const char* slash;
+	const char* name = cs.servername;
+
+	trap_GetClientState(&cs);
+	if (cs.connState != CA_LOADING && cs.connState != CA_PRIMED)
+	{
+		return;
+	}
+	ext = Q_strrchr(name, '.');
+	if (!ext || Q_stricmpn(ext, ".dm_", 4) || strlen(ext) != 6 ||
+	        ext[4] < '0' || ext[4] > '9' || ext[5] < '0' || ext[5] > '9' ||
+	        strlen(name) + 6 >= sizeof(path) || strstr(name, "..") || strchr(name, ':'))
+	{
+		return;
+	}
+	trap_Cvar_VariableStringBuffer("ui_beDemo", pending, sizeof(pending));
+	slash = Q_strrchr(pending, '/');
+	if (slash && !Q_stricmp(slash + 1, name))
+	{
+		return;
+	}
+
+	Com_sprintf(path, sizeof(path), "demos/%s", name);
+	if (BDM_DemoExists(path))
+	{
+		trap_Cvar_Set("ui_beDemo", name);
+	}
+	else
+	{
+		trap_Cvar_Set("ui_beDemo", "");
+		if (!strchr(name, '/'))
+		{
+			BDM_FindDemoFolder(name);
+		}
+	}
+}
+
 static char bdm_playPath[256];
 
 static void BDM_PlayPath(void)

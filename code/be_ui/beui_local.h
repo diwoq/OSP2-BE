@@ -208,6 +208,7 @@ qboolean BEUI_ConnectSkipRefresh(void);
 
 /* beui_demos.c */
 void     BEUI_OpenDemos(void);
+void     BEUI_LoadingDemo(void);
 
 /* beui_superhud.c: SuperHUD config picker (in-game) */
 void     BEUI_OpenSuperHud(void);

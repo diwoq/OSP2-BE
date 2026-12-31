@@ -130,6 +130,7 @@ static void BEUI_DefaultPlayerModel(void)
 
 void BEUI_Init(void)
 {
+	BEUI_LoadingDemo();
 	beui_active = be_newMenu.integer ? qtrue : qfalse;
 	BEUI_CheckModDescription();
 	BEUI_DefaultPlayerModel();
