@@ -1755,94 +1755,256 @@ static void CG_UpdateViewPlanes(void)
 
 /*
 =================
-CG_SteadyServerTime
+CG_SmoothServerTime
 
-cg_smoothTime. The engine's frames are even, but on each snapshot it corrects game time by +1 or -2 ms, so at 250 fps
-a step of 4 ms is now and then 5 or 2. Here those corrections are left out: time goes in steps of the
-usual frame length and comes back to the engine's time only when it is out of a small band.
-A step the corrections can't explain is a real change of the frame's length and is taken as it is.
-Time never goes back. Demos have no corrections and don't come here.
+cg_smoothTime. The engine's frames are even, but on each snapshot it corrects game time by +1 or -2 ms
+(CL_AdjustTimeDelta), so at 250 fps a step of 4 ms is now and then 5 or 2. The same rule is repeated here
+to know the corrections: they are taken out of the time and their running average is put back.
+cg.time gets whole ms, cg_smoothTimeFrac the rest.
+If the result doesn't run evenly against the real clock, the engine has another rule and its time is taken
+as it is. Time never goes back. Demos have no corrections and don't come here.
 =================
 */
-#define STEADY_TIME_AVERAGE     0.005f  /* share of a new step in the average */
-#define STEADY_TIME_AVERAGE_NEW 0.02f   /* same, for a step of another length */
-#define STEADY_TIME_WHOLE       0.15f   /* the average this close to a whole number is that number */
-#define STEADY_TIME_AHEAD       2       /* ms ahead of the engine's time */
-#define STEADY_TIME_BEHIND      5       /* ms behind it */
-#define STEADY_TIME_JUMP        30      /* ms */
+#define SMOOTH_TIME_SHIFT       3.0f    /* ms ahead of the engine's time or behind it */
+#define SMOOTH_TIME_AVERAGE     250.0f  /* ms */
+#define SMOOTH_TIME_ROUND       0.75f   /* ms, cg.time keeps its offset until the average is this far off */
+#define SMOOTH_TIME_GAP         200     /* ms, start over after a longer frame */
+#define SMOOTH_TIME_WINDOW      1000    /* ms, check against the real clock */
+#define SMOOTH_TIME_TOLERANCE   10      /* ms */
+#define SMOOTH_TIME_FAULTS      3       /* bad windows to turn it off */
+#define SMOOTH_TIME_GOOD        5       /* good windows to forget the bad ones */
 
-static qboolean steadyTimeValid;
-static int      steadyTimeRaw;
-static int      steadyTimeWhole;
-static float    steadyTimeFrac;
-static float    steadyTimeStep;
+float        cg_smoothTimeFrac;
+static float cg_smoothTimeView;
 
-static int CG_SteadyServerTime(int raw)
+static struct
 {
-	const int step = raw - steadyTimeRaw;
-	float usual;
-	int rounded;
-	int off;
-	int next;
+	qboolean valid;
+	qboolean settled;       /* the last window was good */
+	qboolean off;           /* the engine has another rule */
+	int      engineTime;
+	int      raw;           /* engineTime without the corrections */
+	int      step;
+	int      drawnTime;
+	int      corr;          /* sum of the corrections */
+	int      lastCorr;      /* 0 - none */
+	int      pendingCorr;   /* second half of a -2 that the engine spreads over two frames */
+	float    average;       /* running average of corr */
+	int      averageWhole;
+	int      snapNum;
+	qboolean extrapolated;  /* the engine's cl.extrapolatedSnapshot */
+	int      timeNudge;
+	int      timeNudgeRead;
+	int      windowStart;
+	int      windowBest;    /* raw - trap_Milliseconds */
+	int      previousBest;
+	qboolean previousValid;
+	int      goodWindows;
+	int      faults;
+} smt;
 
-	if (!steadyTimeValid || step < 0)
-	{
-		steadyTimeValid = qtrue;
-		steadyTimeRaw = raw;
-		steadyTimeWhole = raw;
-		steadyTimeFrac = 0;
-		steadyTimeStep = 4;
-		return raw;
-	}
-	steadyTimeRaw = raw;
+static int CG_SmoothTimeRestart(int engineTime, int snapNum)
+{
+	const qboolean off = smt.off;
+	const int faults = smt.faults;
 
-	if (step == 0)
+	memset(&smt, 0, sizeof(smt));
+	smt.valid = qtrue;
+	smt.off = off;
+	smt.faults = faults;
+	smt.engineTime = engineTime;
+	smt.raw = engineTime;
+	smt.drawnTime = engineTime;
+	smt.snapNum = snapNum;
+	smt.windowStart = engineTime;
+	smt.windowBest = -0x7fffffff;
+	return engineTime;
+}
+
+static void CG_SmoothTimeCheck(int engineTime, int now)
+{
+	const int diff = smt.raw - now;
+
+	if (diff > smt.windowBest)
 	{
-		return steadyTimeWhole;
+		smt.windowBest = diff;
+	}
+	if (engineTime - smt.windowStart < SMOOTH_TIME_WINDOW)
+	{
+		return;
+	}
+	if (smt.previousValid)
+	{
+		if (abs(smt.windowBest - smt.previousBest) > SMOOTH_TIME_TOLERANCE)
+		{
+			smt.settled = qfalse;
+			smt.goodWindows = 0;
+			if (++smt.faults >= SMOOTH_TIME_FAULTS)
+			{
+				smt.off = qtrue;
+			}
+		}
+		else
+		{
+			smt.settled = qtrue;
+			if (++smt.goodWindows >= SMOOTH_TIME_GOOD)
+			{
+				smt.faults = 0;
+			}
+		}
+	}
+	smt.previousBest = smt.windowBest;
+	smt.previousValid = qtrue;
+	smt.windowBest = -0x7fffffff;
+	smt.windowStart = engineTime;
+}
+
+static int CG_SmoothServerTime(int engineTime)
+{
+	int   snapNum, snapTime, now, raw, drawn;
+	float exact;
+
+	/* our own position is predicted up to a command with the engine's time of the previous frame */
+	cg_smoothTimeView = smt.valid ? smt.drawnTime + cg_smoothTimeFrac - smt.engineTime : 0;
+	cg_smoothTimeFrac = 0;
+
+	trap_GetCurrentSnapshotNumber(&snapNum, &snapTime);
+	if (!smt.valid || engineTime < smt.engineTime || engineTime - smt.engineTime > SMOOTH_TIME_GAP)
+	{
+		cg_smoothTimeView = 0;
+		return CG_SmoothTimeRestart(engineTime, snapNum);
 	}
 
-	usual = steadyTimeStep;
-	rounded = (int)(usual + 0.5f);
-	if (usual - rounded < STEADY_TIME_WHOLE && rounded - usual < STEADY_TIME_WHOLE)
+	now = trap_Milliseconds();
+	if (!smt.timeNudgeRead || now - smt.timeNudgeRead > 1000 || now < smt.timeNudgeRead)
 	{
-		usual = rounded;
+		char buf[32];
+
+		trap_Cvar_VariableStringBuffer("cl_timeNudge", buf, sizeof(buf));
+		smt.timeNudge = atoi(buf);
+		smt.timeNudgeRead = now;
 	}
 
-	if (step - rounded > 1 || step - rounded < -2)
+	/* OpenVampArena: a -2 comes as -1 in each of two frames */
+	if (smt.pendingCorr)
 	{
-		steadyTimeStep += ((step > steadyTimeStep * 2 ? steadyTimeStep * 2 : step) - steadyTimeStep) * STEADY_TIME_AVERAGE_NEW;
-		next = steadyTimeWhole + step;
+		smt.corr += smt.pendingCorr;
+		smt.lastCorr = smt.pendingCorr;
+		smt.pendingCorr = 0;
 	}
-	else
+	else if (smt.lastCorr == -2 && smt.step == 2 && engineTime - smt.engineTime == 1)
 	{
-		steadyTimeStep += (step - steadyTimeStep) * STEADY_TIME_AVERAGE;
-		steadyTimeFrac += usual;
-		next = (int)steadyTimeFrac;
-		steadyTimeFrac -= next;
-		next += steadyTimeWhole;
-	}
-
-	off = raw - next;
-	if (off > STEADY_TIME_JUMP)
-	{
-		next = raw;
-		steadyTimeFrac = 0;
-	}
-	else if (off > STEADY_TIME_BEHIND)
-	{
-		next++;
-	}
-	else if (off < -STEADY_TIME_JUMP)
-	{
-		next = steadyTimeWhole;
-	}
-	else if (off < -STEADY_TIME_AHEAD && next > steadyTimeWhole)
-	{
-		next--;
+		smt.corr++;
+		smt.lastCorr = smt.pendingCorr = -1;
 	}
 
-	steadyTimeWhole = next;
-	return next;
+	raw = engineTime - smt.corr;
+	/* the engine's time never goes back, so at 1000 fps a -2 shows up late */
+	if (raw <= smt.raw)
+	{
+		raw = smt.raw;
+	}
+	else if (engineTime == smt.engineTime && smt.lastCorr < 0 && smt.step == 1)
+	{
+		raw = smt.raw - smt.lastCorr - 1;
+	}
+	smt.step = raw - smt.raw;
+	smt.raw = raw;
+	smt.average += (smt.corr - smt.average) *
+	               (smt.step < SMOOTH_TIME_AVERAGE ? smt.step / SMOOTH_TIME_AVERAGE : 1.0f);
+	CG_SmoothTimeCheck(engineTime, now);
+
+	drawn = engineTime;
+	exact = 0;
+	if (smt.settled && !smt.off)
+	{
+		const float rest = smt.average - smt.averageWhole;
+
+		if (rest > SMOOTH_TIME_ROUND || rest < -SMOOTH_TIME_ROUND)
+		{
+			smt.averageWhole = (int)(smt.average + (smt.average < 0 ? -0.5f : 0.5f));
+		}
+		exact = raw - engineTime + smt.average;
+		if (exact > SMOOTH_TIME_SHIFT)
+		{
+			exact = SMOOTH_TIME_SHIFT;
+		}
+		else if (exact < -SMOOTH_TIME_SHIFT)
+		{
+			exact = -SMOOTH_TIME_SHIFT;
+		}
+		drawn = raw + smt.averageWhole;
+		if (drawn > engineTime + (int)SMOOTH_TIME_SHIFT)
+		{
+			drawn = engineTime + (int)SMOOTH_TIME_SHIFT;
+		}
+		else if (drawn < engineTime - (int)SMOOTH_TIME_SHIFT)
+		{
+			drawn = engineTime - (int)SMOOTH_TIME_SHIFT;
+		}
+	}
+	if (drawn < smt.drawnTime)
+	{
+		drawn = smt.drawnTime;
+	}
+	if (smt.settled && !smt.off)
+	{
+		cg_smoothTimeFrac = engineTime + exact - drawn;
+	}
+	smt.engineTime = engineTime;
+	smt.drawnTime = drawn;
+
+	/* the correction the engine makes after this frame */
+	if (raw + smt.corr + smt.timeNudge - snapTime >= -5)
+	{
+		smt.extrapolated = qtrue;
+	}
+	smt.lastCorr = 0;
+	if (snapNum != smt.snapNum)
+	{
+		smt.snapNum = snapNum;
+		smt.lastCorr = smt.extrapolated ? -2 : 1;
+		smt.extrapolated = qfalse;
+		smt.corr += smt.lastCorr;
+	}
+	return drawn;
+}
+
+/*
+=================
+CG_SmoothTimeViewEnter
+
+Moves our own position to the drawn time. CG_SmoothTimeViewLeave puts the predicted one back:
+the next prediction is checked against it.
+=================
+*/
+static vec3_t   smoothViewOrigin;
+static qboolean smoothViewOn;
+
+static void CG_SmoothTimeViewEnter(void)
+{
+	playerState_t* ps = &cg.predictedPlayerState;
+
+	/* interpolated positions are at the drawn time already */
+	if (cg_smoothTimeView == 0 || cg.demoPlayback || cg_killcamState != CG_KILLCAM_OFF ||
+	        (ps->pm_flags & PMF_FOLLOW) || cg_nopredict.integer || cg_synchronousClients.integer ||
+	        ps->groundEntityNum < ENTITYNUM_MAX_NORMAL ||
+	        (ps->pm_type != PM_NORMAL && ps->pm_type != PM_SPECTATOR && ps->pm_type != PM_NOCLIP))
+	{
+		return;
+	}
+	VectorCopy(ps->origin, smoothViewOrigin);
+	VectorMA(ps->origin, cg_smoothTimeView * 0.001f, ps->velocity, ps->origin);
+	smoothViewOn = qtrue;
+}
+
+static void CG_SmoothTimeViewLeave(void)
+{
+	if (smoothViewOn)
+	{
+		VectorCopy(smoothViewOrigin, cg.predictedPlayerState.origin);
+		smoothViewOn = qfalse;
+	}
 }
 
 /*
@@ -1955,13 +2117,19 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
 		CG_UnfreezeServerRefuse();
 	}
 
-	if (cg_smoothTime.integer && !demoPlayback)
+	if (!cg_smoothTime.integer || demoPlayback || cg_timescale.value != 1.0f || !cg.snap)
 	{
-		serverTime = CG_SteadyServerTime(serverTime);
+		smt.valid = qfalse;
+		cg_smoothTimeFrac = 0;
+		cg_smoothTimeView = 0;
+	}
+	else if (stereoView != STEREO_RIGHT || !smt.valid)
+	{
+		serverTime = CG_SmoothServerTime(serverTime);
 	}
 	else
 	{
-		steadyTimeValid = qfalse;
+		serverTime = smt.drawnTime;   /* the other eye of the same frame */
 	}
 
 	cg.time = serverTime;
@@ -2036,6 +2204,7 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
 
 	// update cg.predictedPlayerState
 	CG_PredictPlayerState();
+	CG_SmoothTimeViewEnter();
 
 	/* cg_exec_<weapon>: after prediction, from the live state */
 	CG_ExecWeaponFrame();
@@ -2176,6 +2345,7 @@ void CG_DrawActiveFrame(int serverTime, stereoFrame_t stereoView, qboolean demoP
 	// actually issue the rendering calls
 	CG_DrawActive(stereoView);
 	CG_DrawInformationFade();
+	CG_SmoothTimeViewLeave();
 	CG_KillcamTeamsLeave();
 
 	if (cg_stats.integer)
