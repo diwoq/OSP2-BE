@@ -1865,7 +1865,7 @@ static int CG_SmoothServerTime(int engineTime)
 	float exact;
 
 	/* our own position is predicted up to a command with the engine's time of the previous frame */
-	cg_smoothTimeView = smt.valid ? smt.drawnTime + cg_smoothTimeFrac - smt.engineTime : 0;
+	cg_smoothTimeView = smt.valid ? (smt.drawnTime - smt.engineTime) + cg_smoothTimeFrac : 0;
 	cg_smoothTimeFrac = 0;
 
 	trap_GetCurrentSnapshotNumber(&snapNum, &snapTime);
@@ -1949,7 +1949,7 @@ static int CG_SmoothServerTime(int engineTime)
 	}
 	if (smt.settled && !smt.off)
 	{
-		cg_smoothTimeFrac = engineTime + exact - drawn;
+		cg_smoothTimeFrac = (engineTime - drawn) + exact;
 	}
 	smt.engineTime = engineTime;
 	smt.drawnTime = drawn;
