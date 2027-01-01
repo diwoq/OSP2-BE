@@ -3390,7 +3390,7 @@ void CG_OSPDrawNewCredits(void)
 		"with code and assets from other Quake projects",
 		"",
 		"Special thanks to",
-		"Snems, Kr3m, Mirage, Mus1n, Zenx, Tuborg",
+		"Snems, Kr3m, Mirage, Zenx, Tuborg",
 		"Meta, Konstalker, st-c, RTGoosevity, enq3, John Coffey",
 		"Maked, Roskoshny, Sir.Nasir, Cyrax, x0ry, Neil Toronto"
 	};

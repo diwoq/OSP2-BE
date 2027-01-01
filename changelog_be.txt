@@ -1289,7 +1289,7 @@ SuperHUD:
   * Folder limit raised to 4096 entries
   * Fixed date sorting and jumping rows during scans
 
-01.01.2027 be v1.12
+02.01.2027 be v1.12a
 * Menu:
   + ui_menuFade 0 - disable menu fades and unfolding animations
   + cg_loadingFade 0 - disable the loading screen fade
