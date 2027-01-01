@@ -1,3 +1,26 @@
+01.01.2027 be v1.12
+* Menu:
+  + ui_menuFade 0 - disable menu fades and unfolding animations
+  + cg_loadingFade 0 - disable the loading screen fade
+* cg_smoothTime 1 - smoother first-person movement
+* Fixed blood drops and stains on hits with com_blood 0 and cg_newGibs 1
+* Credits updated
+
+31.12.2026 be v1.11g
+* Demo player:
+  + cg_demoKillcam - 0 off, 1 third-person, 2 first-person
+  + cg_demoKillcamAuto - automatic Killcam on death
+  + cg_demoToggleKey - toggle demo controls (F12)
+  + Unfreeze markers on the timeline
+  + Timeline and rewind for console-launched demos
+* Demo browser:
+  * Folder limit raised to 4096 entries
+  * Fixed date sorting and jumping rows during scans
+
+29.12.2026 be v1.11f
++ cg_killCamMyModel - custom model and sounds in first-person Killcam
++ cg_lightningOpaque, cg_teamLightningOpaque, cg_enemyLightningOpaque - LG beam opacity
+
 28.12.2026 be v1.11e1
 * Max FPS slider now snaps to common FPS values
 * Fixed missed clicks on sliders

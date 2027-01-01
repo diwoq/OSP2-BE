@@ -3391,7 +3391,7 @@ void CG_OSPDrawNewCredits(void)
 		"",
 		"Special thanks to",
 		"Snems, Kr3m, Mirage, Mus1n, Zenx, Tuborg",
-		"Meta, Konstalker, RTGoosevity, enq3, John Coffey",
+		"Meta, Konstalker, st-c, RTGoosevity, enq3, John Coffey",
 		"Maked, Roskoshny, Sir.Nasir, Cyrax, x0ry, Neil Toronto"
 	};
 	const int font = 49; // Bookerly

@@ -1288,3 +1288,11 @@ SuperHUD:
 * Demo browser:
   * Folder limit raised to 4096 entries
   * Fixed date sorting and jumping rows during scans
+
+01.01.2027 be v1.12
+* Menu:
+  + ui_menuFade 0 - disable menu fades and unfolding animations
+  + cg_loadingFade 0 - disable the loading screen fade
+* cg_smoothTime 1 - smoother first-person movement
+* Fixed blood drops and stains on hits with com_blood 0 and cg_newGibs 1
+* Credits updated

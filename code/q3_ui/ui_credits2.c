@@ -903,6 +903,7 @@ static void UI_CreditMenu2_Draw(void)
 		DRAW_WSTEP1("Tuborg")
 		DRAW_WSTEP1("Meta")
 		DRAW_WSTEP1("Konstalker")
+		DRAW_WSTEP1("st-c")
 		// 2nd block
 		DRAW_WSTEP1("-=Financial Backers=-")
 		DRAW_WSTEP1("RTGoosevity")
