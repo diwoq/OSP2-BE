@@ -176,6 +176,7 @@ static cvarDescriptionTable_t cvarDescriptionTable[] =
 	{ "cg_lightningTrail", "Alt LG trail, bit mask:\n^21^7 walls (replaces marks)\n^22^7 hits on players in air (replaces blood)\n^24^7 heat gradient, ignores LG color\nSet ^20^7 to disable." },
 	{ "cg_lightningTrailTime", "Alternative LG trail cooling time in ms (100-5000). Used by cg_lightningTrail." },
 	{ "cg_lightningTrailWidth", "Alternative LG trail half-width in units (0.5-16). Used by cg_lightningTrail." },
+	{ "cg_loadingFade", "After connecting, a map change or vid_restart the loading screen fades out over the game.\n  ^20^7 - the game shows at once\n  ^21^7 - fade" },
 	{ "cg_MaxlocationWidth", "Select max width for location names in Team Overlay. Requires ^3vid_restart^7." },
 	{ "cg_muzzleFlash", "Show muzzle flash effects when firing weapons. Set ^20^7 to hide muzzle flash." },
 	{ "cg_noChatBeep", "Disable beep sound when receiving chat messages. Set ^20^7 to enable sound." },

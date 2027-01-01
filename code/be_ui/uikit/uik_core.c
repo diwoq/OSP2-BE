@@ -542,7 +542,7 @@ float UIK_Anim(uikId_t id, qboolean target)
 	slot->lastFrame = uik.frame;
 	goal = target ? 1.0f : 0.0f;
 	step = (float)uis.frametime / UIK_ANIM_MS;
-	if (step <= 0.0f || step > 1.0f)
+	if (step <= 0.0f || step > 1.0f || !ui_menuFade.integer)
 	{
 		step = 1.0f;
 	}
@@ -870,7 +870,7 @@ static void uik_DrawTooltip(void)
 		}
 	}
 
-	step = (float)dt / UIK_TIP_FADE_MS;
+	step = ui_menuFade.integer ? (float)dt / UIK_TIP_FADE_MS : 1.0f;
 	alpha += visible ? step : -step;
 	if (alpha > 1.0f)
 	{

@@ -2364,6 +2364,7 @@ extern vmCvar_t           cg_enemyLightningOpaque;
 extern vmCvar_t           cg_lightningTrail;
 extern vmCvar_t           cg_lightningTrailTime;
 extern vmCvar_t           cg_lightningTrailWidth;
+extern vmCvar_t           cg_loadingFade;
 extern vmCvar_t           cg_MaxlocationWidth;
 extern vmCvar_t           cg_muzzleFlash;
 extern vmCvar_t           cg_nochatbeep;

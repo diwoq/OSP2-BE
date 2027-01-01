@@ -195,7 +195,7 @@ _put(OVERRIDES, SPEC, "Демо и скриншоты", "cg_autoAction cg_NoMOTD
 
 # ---- Интерфейс и меню: the menu only ----
 _put(OVERRIDES, UI, "Тема", """
-    be_newMenu be_newMenuFont be_mainMenuFont be_mainMenuFavs be_mainMenuSolo ui_banner ui_bannerColor ui_themeColor ui_themeColor2 ui_selectionColor ui_textColor ui_menuBgStyle ui_menuDarken ui_menuBlur
+    be_newMenu be_newMenuFont be_mainMenuFont be_mainMenuFavs be_mainMenuSolo ui_banner ui_bannerColor ui_themeColor ui_themeColor2 ui_selectionColor ui_textColor ui_menuBgStyle ui_menuDarken ui_menuBlur ui_menuFade cg_loadingFade
     ui_framesFullscreen ui_forceGamma ui_serverNameThemeColor""")
 _put(OVERRIDES, UI, "Главное меню: статус и избранный сервер", """
     ui_beStatusBorderColor ui_beStatusFont ui_favouriteServer ui_favouriteServerBgColor

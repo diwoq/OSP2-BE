@@ -701,6 +701,12 @@ void CG_DrawInformationFade(void)
 	{
 		return;
 	}
+	if (!cg_loadingFade.integer)
+	{
+		loadingShown = qfalse;
+		CG_LoadScreenDone();
+		return;
+	}
 
 	now = trap_Milliseconds();
 	step = loadingFadeLast ? now - loadingFadeLast : 0;

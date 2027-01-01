@@ -122,6 +122,7 @@ UI_CVAR(ui_favouriteServerBgOpaque, "ui_favouriteServerBgOpaque", "0.25", CVAR_A
 UI_CVAR(ui_menuBgStyle, "ui_menuBgStyle", "1", CVAR_ARCHIVE)
 UI_CVAR(ui_menuDarken, "ui_menuDarken", "0", CVAR_ARCHIVE)
 UI_CVAR(ui_menuBlur, "ui_menuBlur", "8", CVAR_ARCHIVE)
+UI_CVAR(ui_menuFade, "ui_menuFade", "1", CVAR_ARCHIVE)
 UI_CVAR(ui_forceGamma, "ui_forceGamma", "0", CVAR_ARCHIVE)
 UI_CVAR(uc_gamma, "uc_gamma", "1", CVAR_ARCHIVE | CVAR_NOTABCOMPLETE)
 UI_CVAR(ui_themeColor, "ui_themeColor", "F0F2F5", CVAR_ARCHIVE)

@@ -653,7 +653,7 @@ static float BFP_AnimHeight(float target)
 	{
 		dt = 16.0f;   /* UI reloaded or a long frame: one usual step */
 	}
-	k = dt / (BFP_OPEN_MS + dt);
+	k = ui_menuFade.integer ? dt / (BFP_OPEN_MS + dt) : 1.0f;
 	bfp.curH += (target - bfp.curH) * k;
 	if (bfp.curH > target - 0.5f && bfp.curH < target + 0.5f)
 	{
