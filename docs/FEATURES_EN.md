@@ -150,7 +150,8 @@ OSP2-BE predicts movement and shots the way the server computes them, so the gam
 
 - **Visual sounds:** icons around the crosshair show where each sound comes from.
 - **Announcer subtitles.**
-- **Bright weapons and items** with a color for each one, **bright and colorable player skins** (`/fb`, `/pm`), forced enemy and team models, and a filter that keeps teammates' own models.
+- **Bright weapons and items** with individual colors and separate outline settings for weapons and items (thickness, color and optional black edge).
+- **Bright and colorable player skins** (`/fb`, `/pm`), forced enemy and team models, and a filter that keeps teammates' own models.
 - **Separate colors and sounds for you, your team and enemies:** lightning, plasma, grenades, quad damage, battle suit, footsteps.
 - Crosshair colored by your health, health and armor colors by level, low ammo warning.
 

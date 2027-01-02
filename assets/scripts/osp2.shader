@@ -436,6 +436,484 @@ hboxNew_cullback
 	}
 }
 
+// Blend all pickup layers after opaque geometry, before the outline depth mask.
+beBrightItemEarly
+{
+	sort 3.5
+	{
+		map $whiteimage
+		blendFunc GL_SRC_ALPHA GL_ONE_MINUS_SRC_ALPHA
+		rgbGen entity
+		alphaGen entity
+	}
+}
+
+beBrightItemEarlyAlt
+{
+	sort 3.5
+	{
+		map textures/effects/envmapghost.jpg
+		blendFunc GL_SRC_ALPHA GL_ONE
+		tcMod rotate 30
+		tcMod scroll 1 .1
+		rgbGen entity
+		alphaGen entity
+	}
+}
+
+// Preserve the background under translucent bright models. Write their depth
+// after opaque geometry and before the outline shells and bright color passes.
+beBrightOutlineDepth
+{
+	sort 4
+	{
+		map $whiteimage
+		blendFunc GL_ZERO GL_ONE
+		depthWrite
+	}
+}
+
+// QLA fallback and smooth widths. Keep in sync with CG_BrightOutlineShader.
+beBrightOutlineFallback0
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.4 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback1
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.6 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback2
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.9 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback3
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.3 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback4
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.8 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback5
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 2.5 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback6
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 3.5 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutlineFallback7
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 5 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline0
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.25 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline1
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.288 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline2
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.331 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline3
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.38 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline4
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.437 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline5
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.503 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline6
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.578 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline7
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.665 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline8
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.765 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline9
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 0.879 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline10
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.011 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline11
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.163 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline12
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.338 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline13
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.538 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline14
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 1.769 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline15
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 2.034 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline16
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 2.339 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline17
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 2.69 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline18
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 3.094 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline19
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 3.558 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline20
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 4.092 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline21
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 4.705 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline22
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 5.411 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline23
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 6.223 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline24
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 7.156 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline25
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 8.23 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline26
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 9.464 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline27
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 10.884 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline28
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 12.516 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline29
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 14.394 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline30
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 16.553 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
+beBrightOutline31
+{
+	sort 5
+	cull back
+	deformVertexes wave 100 sin 19.036 0 0 0
+	{
+		map $whiteimage
+		rgbGen entity
+	}
+}
+
 // Screen-space player outlines. Widths match be_outline.h.
 beOutlineS0
 {

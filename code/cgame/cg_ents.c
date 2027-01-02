@@ -682,6 +682,9 @@ void CG_AddWorldItem3D(const vec3_t inOrigin, int modelindex, int entNumber, int
 		}
 
 		trap_R_AddRefEntityToScene(&ent);
+		// The health sphere surrounds the cross or M. Only outline the sphere.
+		if (usedBrightItem && !shadowGhost && !(gitype == IT_HEALTH && cg_items[itemNum].models[1]))
+			CG_AddBrightOutline(&ent, gitype == IT_WEAPON);
 
 		if (gitype == IT_HEALTH || gitype == IT_POWERUP)
 		{
@@ -727,6 +730,8 @@ void CG_AddWorldItem3D(const vec3_t inOrigin, int modelindex, int entNumber, int
 					}
 				}
 				trap_R_AddRefEntityToScene(&ent);
+				if (brightStyleCached && !shadowGhost)
+					CG_AddBrightOutline(&ent, qfalse);
 			}
 		}
 	}

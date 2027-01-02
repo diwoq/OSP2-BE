@@ -409,6 +409,9 @@ vmCvar_t           cg_dlightBFG;
 vmCvar_t           cg_gunColor;
 vmCvar_t           cg_gunOpaque;
 vmCvar_t           cg_drawBrightWeapons;
+vmCvar_t        cg_brightWeaponsOutline;
+vmCvar_t        cg_brightWeaponsOutlineColor;
+vmCvar_t        cg_brightWeaponsOutlineEdge;
 vmCvar_t           cg_conObituaries;
 vmCvar_t           cg_lightningHitsoundRateFix;
 vmCvar_t           cg_stackHitSounds;
@@ -639,6 +642,9 @@ vmCvar_t        cg_killerGhost;
 vmCvar_t        cg_numbersSet;
 vmCvar_t        cg_oldFlags;
 vmCvar_t        cg_drawBrightItems;
+vmCvar_t        cg_brightItemsOutline;
+vmCvar_t        cg_brightItemsOutlineColor;
+vmCvar_t        cg_brightItemsOutlineEdge;
 vmCvar_t        cg_brightItemsOpaque;
 vmCvar_t        cg_myFootsteps;
 vmCvar_t        cg_teamFootsteps;
@@ -1000,6 +1006,9 @@ cvarTable_t cvarTable[] =
 	{ &cg_gunColor,       "cg_gunColor",      "White", CVAR_ARCHIVE },
 	{ &cg_gunOpaque,      "cg_gunOpaque",      "0.15", CVAR_ARCHIVE },
 	{ &cg_drawBrightWeapons, "cg_drawBrightWeapons", "0", CVAR_ARCHIVE, CG_LocalEventBeFeaturesChanged },
+	{ &cg_brightWeaponsOutline, "cg_brightWeaponsOutline", "0", CVAR_ARCHIVE },
+	{ &cg_brightWeaponsOutlineColor, "cg_brightWeaponsOutlineColor", "FFFFFF", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_brightWeaponsOutlineColor },
+	{ &cg_brightWeaponsOutlineEdge, "cg_brightWeaponsOutlineEdge", "0", CVAR_ARCHIVE },
 	{ &cg_conObituaries,  "cg_conObituaries",   "1", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_conObituaries },
 	{ &cg_lightningHitsoundRateFix, "cg_lightningHitsoundRateFix",      "1", CVAR_ARCHIVE },
 	{ &cg_stackHitSounds,           "cg_stackHitSounds",   "1", CVAR_ARCHIVE },
@@ -1229,6 +1238,9 @@ cvarTable_t cvarTable[] =
 	{ &cg_numbersSet, "cg_numbersSet", "1", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_numbersSet },
 	{ &cg_oldFlags, "cg_oldFlags", "0", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_oldFlags },
 	{ &cg_drawBrightItems, "cg_drawBrightItems", "0", CVAR_ARCHIVE, CG_LocalEventBeFeaturesChanged },
+	{ &cg_brightItemsOutline, "cg_brightItemsOutline", "0", CVAR_ARCHIVE },
+	{ &cg_brightItemsOutlineColor, "cg_brightItemsOutlineColor", "FFFFFF", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_brightItemsOutlineColor },
+	{ &cg_brightItemsOutlineEdge, "cg_brightItemsOutlineEdge", "0", CVAR_ARCHIVE },
 	{ &cg_brightItemsOpaque, "cg_brightItemsOpaque", "0.8", CVAR_ARCHIVE, CG_LocalEventCvarChanged_cg_brightItemsOpaque },
 	{ &cg_myFootsteps, "cg_myFootsteps", "-1", CVAR_ARCHIVE },
 	{ &cg_teamFootsteps, "cg_teamFootsteps", "-1", CVAR_ARCHIVE },
@@ -2640,6 +2652,24 @@ static void CG_RegisterGraphics(void)
 	cgs.media.hboxShaderNew_nocull      = trap_R_RegisterShader("hboxNew_nocull");
 	cgs.media.hboxShaderNew_cullback    = trap_R_RegisterShader("hboxNew_cullback");
 
+	cgs.media.brightItemEarly = trap_R_RegisterShader("beBrightItemEarly");
+	cgs.media.brightItemEarlyAlt = trap_R_RegisterShader("beBrightItemEarlyAlt");
+	cgs.media.brightOutlineDepth = trap_R_RegisterShaderNoMip("beBrightOutlineDepth");
+	for (i = 0; i < ARRAY_LEN(cgs.media.brightOutline); i++)
+	{
+		cgs.media.brightOutline[i] = trap_R_RegisterShaderNoMip(va("beBrightOutline%d", i));
+		if (!cgs.media.brightOutline[i])
+		{
+			cgs.media.brightOutline[0] = 0;
+			break;
+		}
+	}
+	if (!cgs.media.brightOutline[0])
+	{
+		for (i = 0; i < ARRAY_LEN(cgs.media.brightOutlineFallback); i++)
+			cgs.media.brightOutlineFallback[i] = trap_R_RegisterShaderNoMip(va("beBrightOutlineFallback%d", i));
+	}
+
 	CG_RegisterOutlines();
 
 	cgs.media.unknownSkinIcon = trap_R_RegisterShaderNoMip("models/players/icon_unknown.tga");
@@ -2946,6 +2976,8 @@ void CG_InitCvars(void)
 
 
 	CG_CvarTouch("cg_hitBoxColor");
+	CG_CvarTouch("cg_brightWeaponsOutlineColor");
+	CG_CvarTouch("cg_brightItemsOutlineColor");
 	CG_CvarTouch("cg_enemyOutlineColor");
 	CG_CvarTouch("cg_teamOutlineColor");
 	CG_CvarTouch("cg_altBloodColor");

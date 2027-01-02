@@ -718,6 +718,8 @@ void CG_ReloadColors(void)
 		"ch_crosshairDecorActionColorMid",
 		"ch_crosshairDecorActionColorHigh",
 		"cg_hitBoxColor",
+		"cg_brightWeaponsOutlineColor",
+		"cg_brightItemsOutlineColor",
 		"cg_enemyOutlineColor",
 		"cg_teamOutlineColor",
 		"cg_altBloodColor",

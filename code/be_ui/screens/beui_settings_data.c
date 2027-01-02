@@ -413,6 +413,8 @@ static const uikFlag_t b_cg_itemfx[] =
 static const uikFlagSet_t f_cg_itemfx = { b_cg_itemfx, ARRAY_LEN(b_cg_itemfx), 0, 0, 0, 7, 0, 0 };
 static const char* const v_cg_drawbrightitems[] = { "0", "1", "2" };
 static const char* const n_cg_drawbrightitems[] = { "Off", "Default", "Alternative" };
+static const char* const v_brightoutline[] = { "0", "1", "2", "3" };
+static const char* const n_brightoutline[] = { "Off", "Thin", "Medium", "Thick" };
 static const uikFlag_t b_cg_shadowitems[] =
 {
 	{ 1, "Health", 0 },
@@ -1118,6 +1120,9 @@ const beuiSetting_t beui_settings[] =
 	BES_FLG("Bright weapons", "cg_drawBrightWeapons", &f_cg_drawbrightweapons, 0),
 	BES_SLD_EX("Opacity", "cg_brightWeaponsOpaque", 0.0f, 1.0f, 0.01f, 0, beui_traits_mathPercentage),
 	BES_CMB("Style", "cg_brightWeaponsShader", v_cg_brightweaponsshader, n_cg_brightweaponsshader, 0),
+	BES_CMB("Outline", "cg_brightWeaponsOutline", v_brightoutline, n_brightoutline, 0),
+	BES_CLR("Outline color", "cg_brightWeaponsOutlineColor", 0),
+	BES_CHK("Edge", "cg_brightWeaponsOutlineEdge", 0),
 	BES_BIC("Gauntlet color", "brightcolor_weapon_gauntlet", 0),
 	BES_BIC("Machinegun color", "brightcolor_weapon_machinegun", 0),
 	BES_BIC("Shotgun color", "brightcolor_weapon_shotgun", 0),
@@ -1204,6 +1209,9 @@ const beuiSetting_t beui_settings[] =
 	BES_FLG("Item animation", "cg_itemFx", &f_cg_itemfx, 0),
 	BES_CMB("Bright items", "cg_drawBrightItems", v_cg_drawbrightitems, n_cg_drawbrightitems, 0),
 	BES_SLD_EX("Bright items opacity", "cg_brightItemsOpaque", 0.0f, 1.0f, 0.01f, 0, beui_traits_mathPercentage),
+	BES_CMB("Outline", "cg_brightItemsOutline", v_brightoutline, n_brightoutline, 0),
+	BES_CLR("Outline color", "cg_brightItemsOutlineColor", 0),
+	BES_CHK("Edge", "cg_brightItemsOutlineEdge", 0),
 	BES_BIC("Bright armor shard", "brightcolor_item_armor_shard", BES_F_ADV),
 	BES_BIC("Bright yellow armor", "brightcolor_item_armor_combat", BES_F_ADV),
 	BES_BIC("Bright red armor", "brightcolor_item_armor_body", BES_F_ADV),

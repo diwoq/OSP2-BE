@@ -2566,7 +2566,9 @@ void CG_BEHelp_f(void)
 		CG_BEHelp_PrintFeature("cg_drawOutline", CG_BE_OUTLINE, "Set player outline rendering mode", 0);
 		CG_BEHelp_PrintFeature("cg_teamIndicator", CG_BE_TEAM_INDICATOR, "Draw player indicator over ally", 0);
 		// CG_BEHelp_PrintFeature("cg_damagePlums", CG_BE_DAMAGEINFO, "Show damage plums (floating damage numbers)", 0);
+		CG_BEHelp_PrintFeature("cg_brightWeaponsOutline", CG_BE_FULLBRIGHT, "Outline bright weapons selected by cg_drawBrightWeapons", 0);
 		CG_BEHelp_PrintFeature("cg_drawBrightWeapons", CG_BE_FULLBRIGHT, "Render weapons with a single bright color", 0);
+		CG_BEHelp_PrintFeature("cg_brightItemsOutline", CG_BE_FULLBRIGHT, "Outline bright items selected by cg_drawBrightItems", 0);
 		CG_BEHelp_PrintFeature("cg_drawBrightItems", CG_BE_FULLBRIGHT, "Render 3D world pickups with bright colors (not weapons)", 0);
 		CG_BEHelp_PrintFeature("cg_teamTask", CG_BE_TEAMTASKS, "Team task markers", 0);
 		CG_BEHelp_PrintFeature("cg_noExplosions", CG_BE_NO_EXPLOSIONS, "Disable all projectile and weapon impact explosions", 0);

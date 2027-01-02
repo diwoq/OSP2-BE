@@ -447,6 +447,16 @@ qboolean CG_ApplyBrightItem(refEntity_t* ent, int itemNum, int gitype)
 	op = CG_GetBrightItemOpacity(itemNum);
 
 	ent->customShader = CG_SelectBrightItemsShader(gitype);
+	// Render nested surfaces before the outline mask can hide them. Health
+	// uses separate models, while the teleporter has both layers in one MD3.
+	if (cg_brightItemsOutline.integer > 0 && cgs.media.brightOutlineDepth &&
+	        (gitype == IT_HEALTH || (gitype == IT_HOLDABLE && bg_itemlist[itemNum].giTag == HI_TELEPORTER)))
+	{
+		qhandle_t early = ent->customShader == cgs.media.altFullBrightShader ?
+		                  cgs.media.brightItemEarlyAlt : cgs.media.brightItemEarly;
+		if (early)
+			ent->customShader = early;
+	}
 	{
 		float r;
 		float g;
@@ -467,4 +477,82 @@ qboolean CG_ApplyBrightItem(refEntity_t* ent, int itemNum, int gitype)
 	}
 	ent->shaderRGBA[3] = (byte)(255 * op);
 	return qtrue;
+}
+
+#define BRIGHT_OUTLINE_MAX_UNITS 2.0f
+
+// Match QLA's strict smooth threshold and its minimum width at close range.
+static qhandle_t CG_BrightOutlineShader(float width)
+{
+	static const float widths[] = { 0.4f, 0.6f, 0.9f, 1.3f, 1.8f, 2.5f, 3.5f, 5.0f };
+	int i = 0;
+
+	if (cgs.media.brightOutline[0])
+	{
+		float step = 0.25f;
+		while (i + 1 < ARRAY_LEN(cgs.media.brightOutline) && width > step * 1.15f)
+		{
+			step *= 1.15f;
+			i++;
+		}
+		return cgs.media.brightOutline[i];
+	}
+	while (i + 1 < ARRAY_LEN(widths) && widths[i + 1] <= width)
+		i++;
+	return cgs.media.brightOutlineFallback[i];
+}
+
+void CG_AddBrightOutline(const refEntity_t* ent, qboolean weapon)
+{
+	static const float pixels[] = { 0.0f, 1.4f, 2.2f, 3.2f };
+	int level = weapon ? cg_brightWeaponsOutline.integer : cg_brightItemsOutline.integer;
+	qboolean edge;
+	const float* color;
+	float perUnit, unitsPerPixel, scale, widest, fit;
+	qhandle_t inner, outer;
+	refEntity_t shell;
+
+	if (level <= 0 || (weapon && (ent->renderfx & RF_FIRST_PERSON)) ||
+	        !CG_BE_FEATURE_ENABLED(CG_BE_FULLBRIGHT) ||
+	        !ent->hModel || !ent->customShader || !ent->shaderRGBA[3] ||
+	        !cgs.media.brightOutlineDepth || cg.refdef.height <= 0)
+		return;
+
+	if (level > 3)
+		level = 3;
+	edge = (weapon ? cg_brightWeaponsOutlineEdge.integer : cg_brightItemsOutlineEdge.integer) != 0;
+	color = weapon ? cg.beBrightWeaponsOutlineColor : cg.beBrightItemsOutlineColor;
+	scale = ent->nonNormalizedAxes ? VectorLength(ent->axis[0]) : 1.0f;
+	if (scale < 0.01f)
+		return;
+
+	perUnit = cg.refdef.height * 0.5f / tan(DEG2RAD(cg.refdef.fov_y * 0.5f));
+	unitsPerPixel = Distance(cg.refdef.vieworg, ent->origin) / perUnit;
+	widest = (pixels[level] + (edge ? 1.0f : 0.0f)) * unitsPerPixel;
+	fit = widest > BRIGHT_OUTLINE_MAX_UNITS ? BRIGHT_OUTLINE_MAX_UNITS / widest : 1.0f;
+	inner = CG_BrightOutlineShader(pixels[level] * unitsPerPixel * fit / scale);
+	if (!inner)
+		return;
+
+	// Bright materials blend without writing depth. Mask the interior first.
+	shell = *ent;
+	shell.customSkin = 0;
+	shell.renderfx = (shell.renderfx & ~RF_SHADOW_PLANE) | RF_NOSHADOW;
+	shell.customShader = cgs.media.brightOutlineDepth;
+	trap_R_AddRefEntityToScene(&shell);
+	if (edge)
+	{
+		outer = CG_BrightOutlineShader((pixels[level] + 1.0f) * unitsPerPixel * fit / scale);
+		if (outer)
+		{
+			shell.customShader = outer;
+			shell.shaderRGBA[0] = shell.shaderRGBA[1] = shell.shaderRGBA[2] = 0;
+			trap_R_AddRefEntityToScene(&shell);
+		}
+	}
+	shell.customShader = inner;
+	shell.shaderRGBA[0] = (byte)(255 * color[0]);
+	shell.shaderRGBA[1] = (byte)(255 * color[1]);
+	shell.shaderRGBA[2] = (byte)(255 * color[2]);
+	trap_R_AddRefEntityToScene(&shell);
 }
