@@ -1289,7 +1289,11 @@ SuperHUD:
   * Folder limit raised to 4096 entries
   * Fixed date sorting and jumping rows during scans
 
-02.01.2027 be v1.12a
+02.01.2027 be v1.12b
+* Bright weapons and items:
+  + cg_brightWeaponsOutline, cg_brightItemsOutline - 0 off, 1 thin, 2 medium, 3 thick
+  + cg_brightWeaponsOutlineColor, cg_brightItemsOutlineColor - outline color
+  + cg_brightWeaponsOutlineEdge, cg_brightItemsOutlineEdge - black outer edge
 * Menu:
   + ui_menuFade 0 - disable menu fades and unfolding animations
   + cg_loadingFade 0 - disable the loading screen fade
